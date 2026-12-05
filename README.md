@@ -18,10 +18,18 @@ Requires a Mac with Xcode 27.2 or later, and iOS 17 or later on the device.
     open Arrivato.xcodeproj
 
 Set your team under Signing & Capabilities, then run on a real iPhone.
-Geofences are best tested on a device; the simulator can fake a location.
+Arrivals need a real device: the iOS 27.2 simulator does not report geofence
+entries (region monitoring is unavailable there). In Debug builds, swipe a stop
+to the right and choose "Simulate arrival" to start a ride by hand, then move
+the simulated location with `xcrun simctl location`.
 
 The project uses synchronized folders, so any file added under `Arrivato/`
 is part of the app target automatically.
+
+Run the unit tests in Xcode with Product > Test, or from Terminal:
+
+    xcodebuild test -project Arrivato.xcodeproj -scheme Arrivato \
+      -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 
 ## How it works
 
@@ -32,7 +40,14 @@ is part of the app target automatically.
   and optional schedule.
 - `StopMonitor` registers each enabled stop as a `CLMonitor` circular geofence.
   iOS wakes the app when you enter one, even if the app is closed.
-- On entry, the stop's schedule is checked, then a local notification is posted.
+- On entry, the stop's schedule is checked, then a ride starts (`RideTracker`):
+  a "coming up" notification, live distance while the stop gets closer, and a
+  repeating "get off now" alert until you tap "Got it", pass the stop, or about
+  three minutes go by. Location is only tracked during a ride.
+- `ArrivalDecider` holds the rules for when to alert. It is plain logic with
+  unit tests in `ArrivatoTests/`.
+- Swipe a stop to the right for "Test alert", to see and hear the alert without
+  travelling.
 
 ## Known limits
 

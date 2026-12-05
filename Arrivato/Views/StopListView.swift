@@ -5,6 +5,7 @@ import CoreLocation
 struct StopListView: View {
     @Environment(\.modelContext) private var context
     @Environment(StopMonitor.self) private var monitor
+    @Environment(RideTracker.self) private var rides
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Stop.name) private var stops: [Stop]
     @State private var editing: Stop?
@@ -13,6 +14,12 @@ struct StopListView: View {
     var body: some View {
         NavigationStack {
             List {
+                if let ride = rides.ride {
+                    Section {
+                        RideCard(ride: ride, onGotIt: rides.acknowledge, onSnooze: rides.snooze)
+                    }
+                }
+
                 if monitor.authorization != .authorizedAlways {
                     Section {
                         VStack(alignment: .leading, spacing: 8) {
@@ -32,6 +39,31 @@ struct StopListView: View {
                     ForEach(stops) { stop in
                         Button { editing = stop } label: { StopRow(stop: stop) }
                             .tint(.primary)
+                            .swipeActions(edge: .leading) {
+                                Button("Test alert", systemImage: "bell.badge") {
+                                    Task { await rides.startTest(for: stop) }
+                                }
+                                .tint(.orange)
+                                #if DEBUG
+                                // Starts a real, location-tracked ride as if the
+                                // geofence had just been entered. The simulator
+                                // does not report geofence entries itself.
+                                Button("Simulate arrival", systemImage: "location.viewfinder") {
+                                    rides.start(for: stop)
+                                }
+                                .tint(.gray)
+                                #endif
+                            }
+                            .contextMenu {
+                                Button("Test alert", systemImage: "bell.badge") {
+                                    Task { await rides.startTest(for: stop) }
+                                }
+                                #if DEBUG
+                                Button("Simulate arrival", systemImage: "location.viewfinder") {
+                                    rides.start(for: stop)
+                                }
+                                #endif
+                            }
                     }
                     .onDelete(perform: delete)
                 } footer: {

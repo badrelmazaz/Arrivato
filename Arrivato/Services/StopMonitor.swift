@@ -4,7 +4,7 @@ import SwiftData
 import Observation
 
 /// Watches saved stops with Core Location geofences (CLMonitor, iOS 17+) and
-/// posts a local notification on arrival. No server, no network.
+/// starts a ride alert on arrival. No server, no network.
 ///
 /// iOS limits an app to 20 monitored regions, so only the first 20 enabled
 /// stops are registered.
@@ -15,12 +15,14 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
 
     private(set) var authorization: CLAuthorizationStatus
     private let container: ModelContainer
+    private let rides: RideTracker
     private let manager = CLLocationManager()
     private var monitor: CLMonitor?
     private var session: AnyObject? // CLServiceSession on iOS 18+
 
-    init(container: ModelContainer) {
+    init(container: ModelContainer, rides: RideTracker) {
         self.container = container
+        self.rides = rides
         self.authorization = manager.authorizationStatus
         super.init()
         manager.delegate = self
@@ -92,8 +94,15 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
 
     private func listen(_ monitor: CLMonitor) async {
         do {
-            for try await event in await monitor.events where event.state == .satisfied {
-                handleArrival(identifier: event.identifier, at: event.date)
+            for try await event in await monitor.events {
+                switch event.state {
+                case .satisfied:
+                    handleArrival(identifier: event.identifier, at: event.date)
+                case .unsatisfied:
+                    if let stopID = UUID(uuidString: event.identifier) { rides.exitedRegion(stopID: stopID) }
+                default:
+                    break
+                }
             }
         } catch {
             print("CLMonitor stopped: \(error)")
@@ -111,6 +120,6 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
 
         stop.lastNotifiedAt = date
         try? context.save()
-        Notifier.notifyArrival(stopName: stop.name)
+        rides.start(for: stop)
     }
 }

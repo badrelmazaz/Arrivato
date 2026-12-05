@@ -38,6 +38,17 @@ enum TransportKind: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// Rough speed near a stop, in m/s. Only used to guess the arrival time
+    /// until real positions come in.
+    var typicalSpeed: Double {
+        switch self {
+        case .tram, .bus: 8
+        case .metro: 12
+        case .train: 25
+        case .other: 10
+        }
+    }
+
     /// A best guess from a place's name and address, e.g. "Metro Politechnika".
     /// Returns nil when nothing matches; the user can always change the kind.
     static func guess(from text: String) -> TransportKind? {
