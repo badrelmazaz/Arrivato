@@ -25,7 +25,11 @@ is part of the app target automatically.
 
 ## How it works
 
-- `Stop` (SwiftData) holds a name, coordinate, alert radius, and optional schedule.
+- Stops are found by name with Apple Maps search (MapKit), public transport
+  places first. No other service, account, or key is involved. A stop that
+  search cannot find can be placed on the map by hand.
+- `Stop` (SwiftData) holds a name, coordinate, kind of transport, alert radius,
+  and optional schedule.
 - `StopMonitor` registers each enabled stop as a `CLMonitor` circular geofence.
   iOS wakes the app when you enter one, even if the app is closed.
 - On entry, the stop's schedule is checked, then a local notification is posted.

@@ -12,6 +12,9 @@ final class Stop {
     /// Distance in metres at which the alert fires. Larger = earlier warning.
     var radius: Double = 400
     var isEnabled: Bool = true
+    /// Raw value of `kind`. Stored as text with a default so that older saved
+    /// stops, which have no kind, open as "other".
+    var kindRaw: String = TransportKind.other.rawValue
 
     /// When false, the stop alerts at any time.
     var usesSchedule: Bool = false
@@ -23,11 +26,17 @@ final class Stop {
 
     var lastNotifiedAt: Date?
 
-    init(name: String, coordinate: CLLocationCoordinate2D, radius: Double = 400) {
+    init(name: String, coordinate: CLLocationCoordinate2D, radius: Double = 400, kind: TransportKind = .other) {
         self.name = name
         self.latitude = coordinate.latitude
         self.longitude = coordinate.longitude
         self.radius = radius
+        self.kindRaw = kind.rawValue
+    }
+
+    var kind: TransportKind {
+        get { TransportKind(rawValue: kindRaw) ?? .other }
+        set { kindRaw = newValue.rawValue }
     }
 
     var coordinate: CLLocationCoordinate2D {

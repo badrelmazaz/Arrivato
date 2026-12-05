@@ -52,10 +52,12 @@ struct StopListView: View {
                 Button("Add stop", systemImage: "plus") { isAdding = true }
             }
             .sheet(isPresented: $isAdding, onDismiss: resync) {
-                StopEditorView(stop: nil)
+                AddStopView()
             }
             .sheet(item: $editing, onDismiss: resync) { stop in
-                StopEditorView(stop: stop)
+                NavigationStack {
+                    StopEditorView(stop: stop, onDone: { editing = nil })
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 // The permission may have been changed in Settings meanwhile.
@@ -80,19 +82,35 @@ private struct StopRow: View {
 
     var body: some View {
         HStack {
-            Image(systemName: stop.isEnabled ? "bell.fill" : "bell.slash")
+            Image(systemName: stop.kind.symbolName)
                 .foregroundStyle(stop.isEnabled ? Color.accentColor : .secondary)
+                .frame(width: 30)
+                .accessibilityLabel(stop.kind.displayName)
             VStack(alignment: .leading) {
                 Text(stop.name).font(.body)
                 Text(summary).font(.caption).foregroundStyle(.secondary)
+            }
+            if !stop.isEnabled {
+                Spacer()
+                Image(systemName: "bell.slash")
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Alerts off")
             }
         }
     }
 
     private var summary: String {
-        let distance = "\(Int(stop.radius)) m before"
+        let distance = "\(DistanceFormat.text(stop.radius)) before"
         guard stop.usesSchedule else { return "\(distance) · any time" }
         return "\(distance) · \(ScheduleFormat.time(stop.startMinute)) to \(ScheduleFormat.time(stop.endMinute))"
+    }
+}
+
+enum DistanceFormat {
+    /// "400 m", "1.5 km", or feet and miles, following the user's region settings.
+    static func text(_ meters: Double) -> String {
+        Measurement(value: meters, unit: UnitLength.meters)
+            .formatted(.measurement(width: .abbreviated, usage: .road))
     }
 }
 

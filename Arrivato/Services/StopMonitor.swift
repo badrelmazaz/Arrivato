@@ -48,6 +48,9 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
         _ = await Notifier.requestAuthorization()
     }
 
+    /// Where the phone last was, if iOS already knows. Used to rank search results.
+    var lastKnownLocation: CLLocation? { manager.location }
+
     /// Re-reads the permission, e.g. after the user changed it in Settings.
     func refreshAuthorization() {
         authorization = manager.authorizationStatus
