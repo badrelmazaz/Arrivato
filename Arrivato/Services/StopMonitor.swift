@@ -1,0 +1,113 @@
+import Foundation
+import CoreLocation
+import SwiftData
+import Observation
+
+/// Watches saved stops with Core Location geofences (CLMonitor, iOS 17+) and
+/// posts a local notification on arrival. No server, no network.
+///
+/// iOS limits an app to 20 monitored regions, so only the first 20 enabled
+/// stops are registered.
+@Observable
+@MainActor
+final class StopMonitor: NSObject, CLLocationManagerDelegate {
+    static let maxRegions = 20
+
+    private(set) var authorization: CLAuthorizationStatus
+    private let container: ModelContainer
+    private let manager = CLLocationManager()
+    private var monitor: CLMonitor?
+    private var session: AnyObject? // CLServiceSession on iOS 18+
+
+    init(container: ModelContainer) {
+        self.container = container
+        self.authorization = manager.authorizationStatus
+        super.init()
+        manager.delegate = self
+    }
+
+    func start() async {
+        // CLMonitor rejects names with punctuation ("Monitor name is not valid").
+        let monitor = await CLMonitor("ArrivatoStops")
+        self.monitor = monitor
+        updateSession()
+        await sync()
+        Task { await listen(monitor) }
+    }
+
+    /// Called by the "Continue" button. The first tap asks for "While Using";
+    /// once that is granted, the next tap asks to upgrade to "Always", which iOS
+    /// requires for geofences to fire while the app is closed. The user's answer
+    /// arrives in `locationManagerDidChangeAuthorization`.
+    func requestPermissions() async {
+        if manager.authorizationStatus == .notDetermined {
+            manager.requestWhenInUseAuthorization()
+        } else {
+            manager.requestAlwaysAuthorization()
+        }
+        _ = await Notifier.requestAuthorization()
+    }
+
+    /// Re-reads the permission, e.g. after the user changed it in Settings.
+    func refreshAuthorization() {
+        authorization = manager.authorizationStatus
+        updateSession()
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Task { @MainActor in refreshAuthorization() }
+    }
+
+    /// Holds a service session only once "Always" is granted. Creating one
+    /// earlier makes iOS show the location prompt on its own, e.g. at launch.
+    private func updateSession() {
+        guard #available(iOS 18.0, *) else { return }
+        if authorization == .authorizedAlways {
+            if session == nil { session = CLServiceSession(authorization: .always) }
+        } else {
+            session = nil
+        }
+    }
+
+    /// Makes the registered geofences match the saved, enabled stops.
+    func sync() async {
+        guard let monitor else { return }
+        let context = container.mainContext
+        let stops = (try? context.fetch(FetchDescriptor<Stop>(sortBy: [SortDescriptor(\.name)]))) ?? []
+        let wanted = stops.filter(\.isEnabled).prefix(Self.maxRegions)
+        let wantedIDs = Set(wanted.map { $0.id.uuidString })
+
+        for id in await monitor.identifiers where !wantedIDs.contains(id) {
+            await monitor.remove(id)
+        }
+        for stop in wanted {
+            let condition = CLMonitor.CircularGeographicCondition(center: stop.coordinate, radius: stop.radius)
+            // Adding with an existing identifier replaces its condition.
+            await monitor.add(condition, identifier: stop.id.uuidString, assuming: .unsatisfied)
+        }
+    }
+
+    private func listen(_ monitor: CLMonitor) async {
+        do {
+            for try await event in await monitor.events where event.state == .satisfied {
+                handleArrival(identifier: event.identifier, at: event.date)
+            }
+        } catch {
+            print("CLMonitor stopped: \(error)")
+        }
+    }
+
+    private func handleArrival(identifier: String, at date: Date) {
+        guard let uuid = UUID(uuidString: identifier) else { return }
+        let context = container.mainContext
+        let descriptor = FetchDescriptor<Stop>(predicate: #Predicate { $0.id == uuid })
+        guard let stop = try? context.fetch(descriptor).first else { return }
+        guard stop.isActive(at: date) else { return }
+        // Avoid repeat alerts when GPS jitters around the edge of the circle.
+        if let last = stop.lastNotifiedAt, date.timeIntervalSince(last) < 10 * 60 { return }
+
+        stop.lastNotifiedAt = date
+        try? context.save()
+        Notifier.notifyArrival(stopName: stop.name)
+    }
+}

@@ -1,0 +1,57 @@
+import Foundation
+import SwiftData
+import CoreLocation
+
+/// A stop the user wants to be reminded about. Stored only on the device.
+@Model
+final class Stop {
+    var id: UUID = UUID()
+    var name: String = ""
+    var latitude: Double = 0
+    var longitude: Double = 0
+    /// Distance in metres at which the alert fires. Larger = earlier warning.
+    var radius: Double = 400
+    var isEnabled: Bool = true
+
+    /// When false, the stop alerts at any time.
+    var usesSchedule: Bool = false
+    /// Weekdays as Calendar numbers: 1 = Sunday ... 7 = Saturday.
+    var weekdays: [Int] = [2, 3, 4, 5, 6]
+    /// Minutes after midnight. A window may cross midnight (e.g. 22:00 to 01:00).
+    var startMinute: Int = 7 * 60
+    var endMinute: Int = 9 * 60
+
+    var lastNotifiedAt: Date?
+
+    init(name: String, coordinate: CLLocationCoordinate2D, radius: Double = 400) {
+        self.name = name
+        self.latitude = coordinate.latitude
+        self.longitude = coordinate.longitude
+        self.radius = radius
+    }
+
+    var coordinate: CLLocationCoordinate2D {
+        get { .init(latitude: latitude, longitude: longitude) }
+        set { latitude = newValue.latitude; longitude = newValue.longitude }
+    }
+
+    /// True if an alert is allowed at `date` under this stop's schedule.
+    func isActive(at date: Date, calendar: Calendar = .current) -> Bool {
+        guard isEnabled else { return false }
+        guard usesSchedule else { return true }
+        let parts = calendar.dateComponents([.weekday, .hour, .minute], from: date)
+        guard let weekday = parts.weekday else { return false }
+        let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+
+        if startMinute <= endMinute {
+            return weekdays.contains(weekday) && (startMinute...endMinute).contains(minute)
+        }
+        // Window crosses midnight: the part after midnight belongs to the previous day.
+        if minute >= startMinute { return weekdays.contains(weekday) }
+        if minute <= endMinute {
+            let previous = weekday == 1 ? 7 : weekday - 1
+            return weekdays.contains(previous)
+        }
+        return false
+    }
+}

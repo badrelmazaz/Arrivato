@@ -1,0 +1,43 @@
+# Arrivato
+
+A free, open-source iOS app that reminds you to get off at your stop. Save the
+stops where you get off the tram, train, or metro, optionally with the days and
+times you usually ride, and Arrivato sends a notification when you get close.
+
+Everything stays on your phone: no account, no server, no tracking.
+
+## Status
+
+Early scaffold. It builds and runs in the iOS Simulator, but has not been
+tested on a real iPhone yet.
+
+## Build
+
+Requires a Mac with Xcode 27.2 or later, and iOS 17 or later on the device.
+
+    open Arrivato.xcodeproj
+
+Set your team under Signing & Capabilities, then run on a real iPhone.
+Geofences are best tested on a device; the simulator can fake a location.
+
+The project uses synchronized folders, so any file added under `Arrivato/`
+is part of the app target automatically.
+
+## How it works
+
+- `Stop` (SwiftData) holds a name, coordinate, alert radius, and optional schedule.
+- `StopMonitor` registers each enabled stop as a `CLMonitor` circular geofence.
+  iOS wakes the app when you enter one, even if the app is closed.
+- On entry, the stop's schedule is checked, then a local notification is posted.
+
+## Known limits
+
+- iOS allows 20 geofences per app, so at most 20 stops are active at once.
+- Geofences are not instant and can be late by a minute or more. Choose a
+  generous alert distance, especially on fast trains.
+- Underground metro has little or no GPS. Alerts there depend on Wi-Fi and cell
+  signal and may be late or missed.
+
+## License
+
+To be decided.
