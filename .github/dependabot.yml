@@ -2,9 +2,11 @@
 # one check a month, updates bundled into at most two pull requests, and
 # nothing proposed until a release is a week old.
 #
-# Security updates are separate. They come from Dependabot alerts (switched on
-# in the repository settings), open as soon as a fix exists, and ignore the
-# schedule and the cooldown below.
+# Security updates are separate: they come from Dependabot alerts, open as
+# soon as a fix exists, and ignore the schedule and the cooldown below. That
+# will matter for Swift packages. It does not help for actions: GitHub raises
+# no alerts for actions pinned to a commit, as all of them are here, so a
+# fixed action only arrives with the monthly check.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -12,8 +14,8 @@ updates:
     schedule:
       # The first day of each month, in the morning.
       interval: monthly
-      time: "07:00"
-      timezone: Europe/Warsaw
+      time: "06:00"
+      timezone: Etc/UTC
     # Wait a week after a release before proposing it.
     cooldown:
       default-days: 7

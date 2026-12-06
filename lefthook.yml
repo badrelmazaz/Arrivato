@@ -1,0 +1,37 @@
+# Git hooks, run by lefthook. Install once with `just setup`.
+# They are quick checks on what is being committed; CI runs the full set.
+# To skip them for one commit: LEFTHOOK=0 git commit ...
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: secrets
+      run: mise exec -- betterleaks git --pre-commit --staged --no-banner --redact
+      fail_text: "A secret may be in the staged changes. Remove it, or see docs/engineering.md for false positives."
+
+    - name: swift-format
+      glob: "*.swift"
+      run: xcrun swift-format lint --strict --configuration .swift-format {staged_files}
+      fail_text: "Formatting differs. Run `just format` and stage the result."
+
+    - name: actionlint
+      glob: ".github/workflows/*.{yml,yaml}"
+      run: mise exec -- actionlint {staged_files}
+
+    # iCloud and Finder make copies named "file 2.swift". Under Arrivato/ such
+    # a copy would be compiled into the app.
+    - name: duplicate-files
+      run: |
+        copies=$(git diff --cached --name-only --diff-filter=A | grep -E ' [0-9]+(\.[A-Za-z0-9]+)?$' || true)
+        if [ -n "$copies" ]; then
+          echo "These look like accidental copies:"
+          echo "$copies"
+          exit 1
+        fi
+
+pre-push:
+  jobs:
+    # Stands in for GitHub's branch rules while they cannot be enforced there.
+    - name: push-rules
+      run: scripts/pre-push-check.sh
+      use_stdin: true

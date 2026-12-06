@@ -66,13 +66,20 @@ Run the unit tests in Xcode with Product > Test, or from Terminal:
 - `main` is always releasable and protected. Work happens on short-lived
   `feat/…`, `fix/…`, `chore/…` and `docs/…` branches and reaches `main` through
   a pull request, merged as one signed, squashed commit.
-- Every pull request is built and unit-tested on GitHub Actions
-  (`.github/workflows/ci.yml`).
+- Every pull request that changes code is built and unit-tested on GitHub
+  Actions (`.github/workflows/ci.yml`); every pull request is scanned for
+  secrets.
 - Releases are signed tags named `vX.Y.Z`.
 
+- `mise install` installs the pinned tools and `mise exec -- just setup` the
+  git hooks; `just` lists the
+  tasks (`build`, `test`, `lint`, `format`, `scan-secrets`, `ci`).
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the details and
-[SECURITY.md](SECURITY.md) for reporting security problems. Planned features
-are summarised in [docs/feature-study.md](docs/feature-study.md).
+[SECURITY.md](SECURITY.md) for reporting security problems. Tool choices are
+explained in [docs/engineering.md](docs/engineering.md), repository settings in
+[docs/repository-settings.md](docs/repository-settings.md), and planned
+features in [docs/feature-study.md](docs/feature-study.md).
 
 ## License
 

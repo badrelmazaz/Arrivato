@@ -1,0 +1,36 @@
+name: Pull request title
+
+# The title of a pull request becomes the commit message on main when it is
+# squash-merged, so it is checked like a commit message. Runs again when the
+# title is edited.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: Pull request title
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check the title follows Conventional Commits
+        env:
+          # Passed through the environment, never pasted into the script.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
+          pattern="^($types)(\([a-z0-9._/-]+\))?!?: [^ ].*[^ .]$"
+          if printf '%s\n' "$TITLE" | grep -Eq "$pattern"; then
+            echo "Title is fine: $TITLE"
+          else
+            echo "::error::The pull request title must look like 'type: short summary' or 'type(scope): short summary'."
+            echo "Types: ${types//|/, }. No full stop at the end. See CONTRIBUTING.md."
+            echo "Got: $TITLE"
+            exit 1
+          fi

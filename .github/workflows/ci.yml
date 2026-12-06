@@ -8,10 +8,12 @@ on:
 # No permissions by default; each job asks for what it needs.
 permissions: {}
 
-# A newer push to the same branch or pull request replaces the running check.
+# A newer push to the same pull request replaces the running check. On main
+# every commit is checked to the end: a run that was cancelled by a later,
+# documentation-only commit would leave a code change unbuilt.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Decides which of the jobs below are worth running, so a change to the
@@ -30,15 +32,27 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          # The full history, so a push of several commits can be compared
+          # with the commit before the push.
+          fetch-depth: 0
 
       - name: Sort the changed files
         id: sort
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
           # On a pull request HEAD is the merge commit, so its first parent is
-          # the base branch. On main it is the commit before the push.
-          if ! files=$(git diff --name-only HEAD^1 HEAD 2>/dev/null); then
-            echo "No parent commit; treating everything as changed."
+          # the base branch. On main the base is the commit before the push,
+          # which may be several commits back.
+          base="HEAD^1"
+          if [ "$EVENT" = "push" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          fi
+          # Without rename detection, so a file moved out of the app still
+          # counts as a change to the app.
+          if ! files=$(git diff --no-renames --name-only "$base" HEAD 2>/dev/null); then
+            echo "Cannot compare with $base; treating everything as changed."
             echo "code=true" >> "$GITHUB_OUTPUT"
             echo "workflows=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -51,7 +65,7 @@ jobs:
               "") ;;
               .github/workflows/*) workflows=true; code=true ;;
               .github/dependabot.yml | .github/actionlint.yaml) workflows=true ;;
-              *.md | docs/* | LICENSE | .github/* | scripts/* | .editorconfig | .gitattributes | .gitignore) ;;
+              *.md | docs/* | LICENSE | .github/* | scripts/* | justfile | lefthook.yml | mise.* | .editorconfig | .gitattributes | .gitignore) ;;
               *) code=true ;;
             esac
           done <<< "$files"
@@ -82,6 +96,16 @@ jobs:
           sw_vers
           xcodebuild -version
           xcrun swift-format --version
+          xcbeautify --version
+
+      - name: Check Xcode matches .xcode-version
+        run: |
+          wanted=$(cat .xcode-version)
+          actual=$(xcodebuild -version | awk '/^Xcode/ { print $2 }')
+          if [ "$wanted" != "$actual" ]; then
+            echo ".xcode-version says $wanted but this job uses Xcode $actual." >&2
+            exit 1
+          fi
 
       - name: Check the project file is in canonical form
         run: xcrun xcprojformatter Arrivato.xcodeproj | diff - Arrivato.xcodeproj/project.xcproj
@@ -128,9 +152,7 @@ jobs:
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild.log \
-            | grep -E "^(Test (Suite|Case)|\*\*|.*(error|warning):|Testing started|\s+Executed)" || true
-          # The grep above only shortens the log; the result comes from xcodebuild.
-          grep -q "\*\* TEST SUCCEEDED \*\*" xcodebuild.log
+            | xcbeautify --renderer github-actions
 
       - name: Fail on Swift compiler warnings
         run: |
@@ -149,48 +171,67 @@ jobs:
             TestResults.xcresult
           retention-days: 7
 
-  # Checks the workflow files themselves, only when they change.
-  workflow-lint:
-    name: Lint workflows
+  # Cheap checks of the repository itself, on Linux.
+  checks:
+    name: Repository checks
     needs: changes
-    if: needs.changes.outputs.workflows == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
+      pull-requests: read
     steps:
-      - name: Check out
+      - name: Check out the full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
-      - name: Run actionlint
-        env:
-          ACTIONLINT_VERSION: 1.7.12
-          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
-        run: |
-          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          curl -sSfL -o "$RUNNER_TEMP/$archive" \
-            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$archive"
-          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint" -color
-
-      - name: Run zizmor
-        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+      # Installs the versions in mise.toml, verified against mise.lock.
+      - name: Install the pinned tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 1.33.1
-          # Results go to the job log. Uploading them to the Security tab
-          # needs code scanning, which is not available on a private repository.
-          advanced-security: false
-          annotations: true
+          version: 2026.12.4
+          cache: true
+
+      - name: Scan the history for secrets
+        run: betterleaks git . --no-banner --redact
+
+      - name: Check for accidental copies such as "file 2.swift"
+        run: |
+          if git ls-files | grep -E ' [0-9]+(\.[^./]+)?$'; then
+            echo "These look like copies made by a sync service or the Finder. Remove or rename them." >&2
+            exit 1
+          fi
+
+      # Branches of this repository only. A pull request from a fork may
+      # carry unsigned commits: it is squashed into one commit that GitHub
+      # signs, and the contributor's email is theirs to choose.
+      - name: Check that commits are signed and carry no private email
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: scripts/check-commits.sh "$REPOSITORY" "$PULL_REQUEST"
+
+      - name: Lint the workflows
+        if: needs.changes.outputs.workflows == 'true'
+        env:
+          # Lets zizmor look up the pinned actions.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          actionlint -color
+          zizmor --no-progress .
 
   # The one check the branch rules require. It always reports, also when the
   # jobs above were skipped, so a skipped job never leaves a pull request stuck.
   required:
     name: Required checks
     if: always()
-    needs: [changes, test, workflow-lint]
+    needs: [changes, test, checks]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
