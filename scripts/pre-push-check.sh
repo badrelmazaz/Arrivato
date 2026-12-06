@@ -31,22 +31,19 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     continue
   fi
 
-  if [ "$remote_sha" = "$zero" ]; then
-    commits=$(git rev-list "$local_sha" --not --remotes)
-  else
-    commits=$(git rev-list "$remote_sha..$local_sha")
-  fi
+  # Only commits no remote branch has yet. Commits already on GitHub, such
+  # as a squash merge picked up by a rebase, were checked when they got there.
+  commits=$(git rev-list "$local_sha" --not --remotes)
 
   for commit in $commits; do
     short=$(git rev-parse --short "$commit")
-    # G, U, X, Y, E: a signature is present. N: none. B, R: bad or revoked.
-    case "$(git log -1 --format=%G? "$commit")" in
-      G | U | X | Y | E) ;;
-      *)
-        echo "$short ($local_ref) is not signed. Sign it: git commit --amend --no-edit -S"
-        failed=1
-        ;;
-    esac
+    # Looks for the signature itself. Asking git to verify it would need the
+    # signer's key on this machine, which a fresh clone does not have; GitHub
+    # does the verifying.
+    if ! git cat-file commit "$commit" | sed '/^$/q' | grep -q '^gpgsig'; then
+      echo "$short ($local_ref) is not signed. Sign it: git commit --amend --no-edit -S"
+      failed=1
+    fi
     for email in "$(git log -1 --format=%ae "$commit")" "$(git log -1 --format=%ce "$commit")"; do
       if ! printf '%s\n' "$email" | grep -Eq "$allowed"; then
         echo "$short ($local_ref) uses an email that is not a GitHub no-reply address."
