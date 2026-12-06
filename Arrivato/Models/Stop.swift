@@ -2,9 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import CoreLocation
 import Foundation
 import SwiftData
-import CoreLocation
 
 /// A stop the user wants to be reminded about. Stored only on the device.
 @Model
@@ -45,7 +45,10 @@ final class Stop {
 
     var coordinate: CLLocationCoordinate2D {
         get { .init(latitude: latitude, longitude: longitude) }
-        set { latitude = newValue.latitude; longitude = newValue.longitude }
+        set {
+            latitude = newValue.latitude
+            longitude = newValue.longitude
+        }
     }
 
     /// True if an alert is allowed at `date` under this stop's schedule.

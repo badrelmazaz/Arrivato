@@ -2,9 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import SwiftUI
-import SwiftData
 import MapKit
+import SwiftData
+import SwiftUI
 
 /// The details of a stop: its name and place on the map, the kind of
 /// transport, the alert distance, and optionally the usual riding times.
@@ -123,10 +123,13 @@ struct StopEditorView: View {
         }
         .sheet(isPresented: $isSearchingAgain) {
             NavigationStack {
-                StopSearchView(nearby: visibleRegion, onPick: { found in
-                    use(found)
-                    isSearchingAgain = false
-                })
+                StopSearchView(
+                    nearby: visibleRegion,
+                    onPick: { found in
+                        use(found)
+                        isSearchingAgain = false
+                    }
+                )
                 .navigationTitle("Find the stop")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -229,8 +232,10 @@ private struct KindPicker: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(isOn ? Color.accentColor : Color.secondary.opacity(0.15),
-                                    in: RoundedRectangle(cornerRadius: 10))
+                        .background(
+                            isOn ? Color.accentColor : Color.secondary.opacity(0.15),
+                            in: RoundedRectangle(cornerRadius: 10)
+                        )
                         .foregroundStyle(isOn ? .white : .primary)
                     }
                     .buttonStyle(.plain)

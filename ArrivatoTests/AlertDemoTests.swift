@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import XCTest
+
 @testable import Arrivato
 
 final class AlertDemoTests: XCTestCase {
@@ -31,8 +32,9 @@ final class AlertDemoTests: XCTestCase {
     /// The on-screen phases must follow the notifications handed to the system.
     func testDeciderFollowsTheScheduledNotifications() {
         let schedule = AlertDemo.schedule(from: start)
-        var decider = ArrivalDecider(radius: 0, startedAt: schedule.headsUp,
-                                     firstGuess: AlertDemo.urgentGap, repeats: AlertDemo.repeats)
+        var decider = ArrivalDecider(
+            radius: 0, startedAt: schedule.headsUp,
+            firstGuess: AlertDemo.urgentGap, repeats: AlertDemo.repeats)
         XCTAssertEqual(decider.deadline, schedule.alerts[0])
         XCTAssertEqual(decider.timeUpdate(at: schedule.alerts[0].addingTimeInterval(-1)), .none)
         XCTAssertEqual(decider.timeUpdate(at: schedule.alerts[0]), .alert)

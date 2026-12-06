@@ -29,11 +29,12 @@ extension StopCandidate {
         // Only guess the kind for public transport places: a hotel called
         // "Central Station Hostel" is not a train station.
         let isTransit = item.pointOfInterestCategory == .publicTransport
-        self.init(name: name,
-                  subtitle: address == name ? "" : address,
-                  latitude: item.placemark.coordinate.latitude,
-                  longitude: item.placemark.coordinate.longitude,
-                  kind: isTransit ? TransportKind.guess(from: name) : nil)
+        self.init(
+            name: name,
+            subtitle: address == name ? "" : address,
+            latitude: item.placemark.coordinate.latitude,
+            longitude: item.placemark.coordinate.longitude,
+            kind: isTransit ? TransportKind.guess(from: name) : nil)
     }
 }
 
@@ -158,7 +159,7 @@ final class StopSearch: NSObject, MKLocalSearchCompleterDelegate {
         do {
             found = try await MKLocalSearch(request: request).start().mapItems.map(StopCandidate.init)
         } catch let error as MKError where error.code == .placemarkNotFound {
-            found = [] // MapKit reports "no match" as an error.
+            found = []  // MapKit reports "no match" as an error.
         } catch {
             searchFailed = true
         }

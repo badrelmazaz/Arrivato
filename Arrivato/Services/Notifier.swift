@@ -39,15 +39,19 @@ enum Notifier {
 
     /// "The stop is coming up." `distance` is the text for how far it is, if
     /// known. Delivered at once, or at `date` when given.
-    static func postHeadsUp(stopID: UUID, name: String, distance: String?, isTest: Bool = false,
-                            at date: Date? = nil, now: Date = .now) {
+    static func postHeadsUp(
+        stopID: UUID, name: String, distance: String?, isTest: Bool = false,
+        at date: Date? = nil, now: Date = .now
+    ) {
         let content = rideContent(stopID: stopID, name: name, isTest: isTest)
         content.title = "\(name) is coming up"
         content.body = distance.map { "About \($0) to go. Get ready." } ?? "Get ready to get off."
         content.sound = .default
         content.relevanceScore = 0.8
-        center.add(UNNotificationRequest(identifier: headsUpID(stopID), content: content,
-                                         trigger: trigger(for: date ?? now, now: now)))
+        center.add(
+            UNNotificationRequest(
+                identifier: headsUpID(stopID), content: content,
+                trigger: trigger(for: date ?? now, now: now)))
     }
 
     /// Schedules "get off now" at `firstAt` and then `repeats` more times,
@@ -56,8 +60,10 @@ enum Notifier {
     ///
     /// - Parameter keepFirst: leave the first alert as it is, because the
     ///   system is delivering it right now.
-    static func scheduleAlerts(stopID: UUID, name: String, firstAt: Date, repeats: Int, isTest: Bool = false,
-                               keepFirst: Bool = false, now: Date = .now) {
+    static func scheduleAlerts(
+        stopID: UUID, name: String, firstAt: Date, repeats: Int, isTest: Bool = false,
+        keepFirst: Bool = false, now: Date = .now
+    ) {
         let content = rideContent(stopID: stopID, name: name, isTest: isTest)
         content.title = "Get off now: \(name)"
         content.body = "This is your stop."
@@ -68,12 +74,15 @@ enum Notifier {
             let date = firstAt.addingTimeInterval(Double(index) * ArrivalDecider.repeatInterval)
             // An alert whose time has passed was already delivered by the system.
             guard date.timeIntervalSince(now) > -1 else { continue }
-            center.add(UNNotificationRequest(identifier: alertID(stopID, index), content: content,
-                                             trigger: trigger(for: date, now: now)))
+            center.add(
+                UNNotificationRequest(
+                    identifier: alertID(stopID, index), content: content,
+                    trigger: trigger(for: date, now: now)))
         }
         // Drop leftovers from a longer schedule.
         if repeats < ArrivalDecider.maxRepeats {
-            center.removePendingNotificationRequests(withIdentifiers: ((repeats + 1)...ArrivalDecider.maxRepeats).map { alertID(stopID, $0) })
+            center.removePendingNotificationRequests(
+                withIdentifiers: ((repeats + 1)...ArrivalDecider.maxRepeats).map { alertID(stopID, $0) })
         }
     }
 

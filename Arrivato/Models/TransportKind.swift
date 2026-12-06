@@ -62,7 +62,7 @@ enum TransportKind: String, Codable, CaseIterable, Identifiable {
             (.metro, ["metro", "subway", "underground", "u-bahn"]),
             (.tram, ["tram", "streetcar", "light rail"]),
             (.bus, ["bus"]),
-            (.train, ["train", "railway", "station", "dworzec", "bahnhof", "gare ", "stazione", "estacion", "centralna"]),
+            (.train, ["train", "railway", "station", "dworzec", "bahnhof", "gare ", "stazione", "estacion", "centralna"])
         ]
         return keywords.first { _, words in words.contains { text.contains($0) } }?.0
     }

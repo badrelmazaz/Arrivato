@@ -2,9 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import SwiftUI
-import SwiftData
 import CoreLocation
+import SwiftData
+import SwiftUI
 
 struct StopListView: View {
     @Environment(\.modelContext) private var context
@@ -34,9 +34,11 @@ struct StopListView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Allow location \"Always\"")
                                 .font(.headline)
-                            Text("Arrivato can only warn you with the app closed if location access is set to Always. Your location never leaves this phone.")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                            Text(
+                                "Arrivato can only warn you with the app closed if location access is set to Always. Your location never leaves this phone."
+                            )
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                             Button("Continue") { Task { await monitor.requestPermissions() } }
                                 .buttonStyle(.borderedProminent)
                         }
@@ -50,9 +52,11 @@ struct StopListView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("This device cannot watch stops")
                                     .font(.headline)
-                                Text("The iOS Simulator cannot notice arriving at a stop. Real alerts need an iPhone. You can still try the alert.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                Text(
+                                    "The iOS Simulator cannot notice arriving at a stop. Real alerts need an iPhone. You can still try the alert."
+                                )
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
                             }
                         } icon: {
                             Image(systemName: "exclamationmark.triangle.fill")
@@ -63,14 +67,18 @@ struct StopListView: View {
 
                 Section {
                     ForEach(stops) { stop in
-                        Button { editing = stop } label: { StopRow(stop: stop) }
-                            .tint(.primary)
-                            .swipeActions(edge: .leading) {
-                                Button("Test alert", systemImage: "bell.badge") {
-                                    demo = DemoTarget(name: stop.name, kind: stop.kind)
-                                }
-                                .tint(.orange)
-                                #if DEBUG
+                        Button {
+                            editing = stop
+                        } label: {
+                            StopRow(stop: stop)
+                        }
+                        .tint(.primary)
+                        .swipeActions(edge: .leading) {
+                            Button("Test alert", systemImage: "bell.badge") {
+                                demo = DemoTarget(name: stop.name, kind: stop.kind)
+                            }
+                            .tint(.orange)
+                            #if DEBUG
                                 // Starts a real, location-tracked ride as if the
                                 // geofence had just been entered. The simulator
                                 // does not report geofence entries itself.
@@ -78,23 +86,25 @@ struct StopListView: View {
                                     rides.start(for: stop)
                                 }
                                 .tint(.gray)
-                                #endif
+                            #endif
+                        }
+                        .contextMenu {
+                            Button("Test alert", systemImage: "bell.badge") {
+                                demo = DemoTarget(name: stop.name, kind: stop.kind)
                             }
-                            .contextMenu {
-                                Button("Test alert", systemImage: "bell.badge") {
-                                    demo = DemoTarget(name: stop.name, kind: stop.kind)
-                                }
-                                #if DEBUG
+                            #if DEBUG
                                 Button("Simulate arrival", systemImage: "location.viewfinder") {
                                     rides.start(for: stop)
                                 }
-                                #endif
-                            }
+                            #endif
+                        }
                     }
                     .onDelete(perform: delete)
                 } footer: {
                     if stops.filter(\.isEnabled).count > StopMonitor.maxRegions {
-                        Text("iOS can watch at most \(StopMonitor.maxRegions) stops at once. Only the first \(StopMonitor.maxRegions) enabled stops are active.")
+                        Text(
+                            "iOS can watch at most \(StopMonitor.maxRegions) stops at once. Only the first \(StopMonitor.maxRegions) enabled stops are active."
+                        )
                     }
                 }
 
