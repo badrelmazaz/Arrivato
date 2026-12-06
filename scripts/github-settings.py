@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Check or apply the GitHub settings this repository is meant to have.
+
+    scripts/github-settings.py --check [owner/repo]   # report only
+    scripts/github-settings.py --apply [owner/repo]   # change what differs
+
+Safe to run again: a setting already in place is left alone. Some settings are
+only offered on public repositories (or a paid plan); those are reported as
+"not available" with GitHub's own message and do not stop the run.
+
+Needs the GitHub CLI (`gh`), signed in as the repository owner.
+The rulesets come from .github/rulesets/*.json.
+"""
+
+import glob
+import json
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Third-party actions the workflows may use, besides GitHub's own.
+ALLOWED_ACTIONS = ["jdx/mise-action@*", "ossf/scorecard-action@*"]
+
+REPOSITORY = {
+    "allow_squash_merge": True,
+    "allow_merge_commit": False,
+    "allow_rebase_merge": False,
+    "squash_merge_commit_title": "PR_TITLE",
+    "squash_merge_commit_message": "PR_BODY",
+    "delete_branch_on_merge": True,
+    "allow_update_branch": True,
+    "allow_auto_merge": True,
+    "has_wiki": False,
+    "has_projects": False,
+    "has_discussions": False,
+}
+
+SECURITY = {
+    "secret_scanning": "enabled",
+    "secret_scanning_push_protection": "enabled",
+}
+
+
+class Unavailable(Exception):
+    """GitHub refused the call, usually because of the plan or visibility."""
+
+
+def api(method, path, body=None):
+    command = ["gh", "api", "-X", method, path]
+    if body is not None:
+        command += ["--input", "-"]
+    result = subprocess.run(command, input=json.dumps(body) if body is not None else None,
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        try:
+            message = json.loads(result.stdout).get("message", "")
+        except ValueError:
+            message = ""
+        raise Unavailable(message or result.stderr.strip() or "request failed")
+    return json.loads(result.stdout) if result.stdout.strip() else {}
+
+
+class Run:
+    def __init__(self, repo, apply):
+        self.repo = repo
+        self.apply = apply
+        self.counts = {"ok": 0, "changed": 0, "would change": 0, "not available": 0}
+
+    def report(self, state, name, detail=""):
+        self.counts[state] += 1
+        print(f"{state:>13}  {name}" + (f": {detail}" if detail else ""))
+
+    def setting(self, name, read, wanted, write):
+        """Compares one setting and, when applying, writes it if it differs."""
+        try:
+            current = read()
+        except Unavailable as error:
+            current, problem = None, str(error)
+        else:
+            problem = None
+        if problem is None and current == wanted:
+            self.report("ok", name)
+            return
+        if not self.apply:
+            if problem:
+                self.report("not available", name, problem)
+            else:
+                self.report("would change", name, f"{json.dumps(current)} -> {json.dumps(wanted)}")
+            return
+        try:
+            write()
+            self.report("changed", name)
+        except Unavailable as error:
+            self.report("not available", name, str(error))
+
+    # Each group below is one area of the repository settings.
+
+    def repository(self):
+        try:
+            repo = api("GET", f"repos/{self.repo}")
+        except Unavailable as error:
+            sys.exit(f"Cannot read {self.repo}: {error}")
+        print(f"{self.repo} is {repo['visibility']}.\n")
+        for key, wanted in REPOSITORY.items():
+            self.setting(key, lambda key=key: repo.get(key), wanted,
+                         lambda key=key, wanted=wanted: api("PATCH", f"repos/{self.repo}", {key: wanted}))
+        analysis = repo.get("security_and_analysis") or {}
+        for key, wanted in SECURITY.items():
+            def read(key=key):
+                if key not in analysis:
+                    raise Unavailable("not offered for this repository")
+                return analysis[key]["status"]
+            self.setting(key, read, wanted,
+                         lambda key=key, wanted=wanted: api(
+                             "PATCH", f"repos/{self.repo}", {"security_and_analysis": {key: {"status": wanted}}}))
+
+    def actions(self):
+        base = f"repos/{self.repo}/actions/permissions"
+        self.setting("actions: only selected actions, pinned to a commit",
+                     lambda: {k: api("GET", base).get(k) for k in ("allowed_actions", "sha_pinning_required")},
+                     {"allowed_actions": "selected", "sha_pinning_required": True},
+                     lambda: api("PUT", base, {"enabled": True, "allowed_actions": "selected", "sha_pinning_required": True}))
+        wanted = {"github_owned_allowed": True, "verified_allowed": False, "patterns_allowed": sorted(ALLOWED_ACTIONS)}
+
+        def read_selected():
+            current = api("GET", f"{base}/selected-actions")
+            current["patterns_allowed"] = sorted(current.get("patterns_allowed", []))
+            return current
+        self.setting("actions: allowed third-party actions", read_selected, wanted,
+                     lambda: api("PUT", f"{base}/selected-actions", wanted))
+        wanted_token = {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": False}
+        self.setting("actions: read-only token, may not approve pull requests",
+                     lambda: api("GET", f"{base}/workflow"), wanted_token,
+                     lambda: api("PUT", f"{base}/workflow", wanted_token))
+        self.setting("actions: logs and artifacts kept for 14 days",
+                     lambda: api("GET", f"{base}/artifact-and-log-retention").get("days"), 14,
+                     lambda: api("PUT", f"{base}/artifact-and-log-retention", {"days": 14}))
+        self.setting("actions: outside contributors' workflows wait for approval",
+                     lambda: api("GET", f"{base}/fork-pr-contributor-approval").get("approval_policy"),
+                     "all_external_contributors",
+                     lambda: api("PUT", f"{base}/fork-pr-contributor-approval",
+                                 {"approval_policy": "all_external_contributors"}))
+
+    def security(self):
+        def alerts():
+            try:
+                api("GET", f"repos/{self.repo}/vulnerability-alerts")
+                return True
+            except Unavailable:
+                return False
+        self.setting("dependabot alerts", alerts, True,
+                     lambda: api("PUT", f"repos/{self.repo}/vulnerability-alerts"))
+        self.setting("dependabot security updates",
+                     lambda: api("GET", f"repos/{self.repo}/automated-security-fixes").get("enabled"), True,
+                     lambda: api("PUT", f"repos/{self.repo}/automated-security-fixes"))
+        self.setting("private vulnerability reporting",
+                     lambda: api("GET", f"repos/{self.repo}/private-vulnerability-reporting").get("enabled"), True,
+                     lambda: api("PUT", f"repos/{self.repo}/private-vulnerability-reporting"))
+        self.setting("code scanning (CodeQL default setup)",
+                     lambda: api("GET", f"repos/{self.repo}/code-scanning/default-setup").get("state"), "configured",
+                     lambda: api("PATCH", f"repos/{self.repo}/code-scanning/default-setup", {"state": "configured"}))
+
+    def rulesets(self):
+        try:
+            existing = {r["name"]: r["id"] for r in api("GET", f"repos/{self.repo}/rulesets")}
+        except Unavailable as error:
+            for path in sorted(glob.glob(os.path.join(ROOT, ".github", "rulesets", "*.json"))):
+                name = json.load(open(path))["name"]
+                self.report("not available", f"ruleset: {name}", str(error))
+            return
+        for path in sorted(glob.glob(os.path.join(ROOT, ".github", "rulesets", "*.json"))):
+            wanted = json.load(open(path))
+            name = wanted["name"]
+            identifier = existing.get(name)
+
+            def read(identifier=identifier):
+                if identifier is None:
+                    return None
+                current = api("GET", f"repos/{self.repo}/rulesets/{identifier}")
+                return {key: current.get(key) for key in wanted}
+
+            def write(identifier=identifier, wanted=wanted):
+                if identifier is None:
+                    api("POST", f"repos/{self.repo}/rulesets", wanted)
+                else:
+                    api("PUT", f"repos/{self.repo}/rulesets/{identifier}", wanted)
+            self.setting(f"ruleset: {name}", read, wanted, write)
+
+
+def main():
+    arguments = sys.argv[1:]
+    if not arguments or arguments[0] not in ("--check", "--apply"):
+        sys.exit(__doc__)
+    run = Run(arguments[1] if len(arguments) > 1 else "badrelmazaz/Arrivato", arguments[0] == "--apply")
+    run.repository()
+    run.actions()
+    run.security()
+    run.rulesets()
+    print("\n" + ", ".join(f"{count} {state}" for state, count in run.counts.items() if count))
+    if not run.apply and run.counts["would change"]:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

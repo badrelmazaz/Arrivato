@@ -42,3 +42,11 @@ scan-secrets:
 
 # Everything CI checks, locally.
 ci: lint scan-secrets test
+
+# Report which GitHub repository settings differ from the intended ones.
+settings-check:
+    scripts/github-settings.py --check
+
+# Apply the intended GitHub repository settings (needs owner rights).
+settings-apply:
+    scripts/github-settings.py --apply
