@@ -188,6 +188,7 @@ private struct PlaceRow: View {
                 }
             } icon: {
                 Image(systemName: (kind ?? .other).symbolName)
+                    .foregroundStyle((kind ?? .other).tint)
             }
         }
     }

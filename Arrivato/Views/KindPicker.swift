@@ -36,10 +36,10 @@ struct KindPicker: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(
-                            isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary),
+                            isOn ? AnyShapeStyle(kind.tint) : AnyShapeStyle(.fill.tertiary),
                             in: .rect(cornerRadius: 10)
                         )
-                        // On the tint: white in light mode, dark in dark mode, where the tint is light.
+                        // On the colour: white in light mode, dark in dark mode, where the colours are light.
                         .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
                     }
                     .buttonStyle(.plain)

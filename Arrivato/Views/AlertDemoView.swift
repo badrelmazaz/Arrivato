@@ -209,7 +209,7 @@ private struct StepsView: View {
                 let step = isStacked ? AnyLayout(HStackLayout(alignment: .firstTextBaseline)) : AnyLayout(VStackLayout())
                 step {
                     Image(systemName: reached ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(reached ? Color.green : Color.secondary)
+                        .foregroundStyle(reached ? Color(.statusOK) : Color.secondary)
                     Text(title)
                         .font(isStacked ? .body : .footnote)
                         .multilineTextAlignment(isStacked ? .leading : .center)
@@ -286,7 +286,7 @@ private struct ReadinessRow: View {
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
         layout {
             Image(systemName: row.isOK ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(row.isOK ? Color.green : Color.orange)
+                .foregroundStyle(row.isOK ? Color(.statusOK) : Color(.statusWarning))
                 .accessibilityLabel(row.isOK ? "OK" : "Warning")
             VStack(alignment: .leading) {
                 Text(row.title)

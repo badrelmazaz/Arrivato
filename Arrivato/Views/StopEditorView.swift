@@ -49,8 +49,9 @@ struct StopEditorView: View {
                         UserAnnotation()
                         if let coordinate {
                             Marker(name.isEmpty ? "Stop" : name, systemImage: kind.symbolName, coordinate: coordinate)
+                                .tint(kind.tint)
                             MapCircle(center: coordinate, radius: radius)
-                                .foregroundStyle(.tint.opacity(0.2))
+                                .foregroundStyle(kind.tint.opacity(0.2))
                         }
                     }
                     .onMapCameraChange { visibleRegion = $0.region }
