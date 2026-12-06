@@ -50,7 +50,7 @@ jobs:
             case "$file" in
               "") ;;
               .github/workflows/*) workflows=true; code=true ;;
-              .github/dependabot.yml) workflows=true ;;
+              .github/dependabot.yml | .github/actionlint.yaml) workflows=true ;;
               *.md | docs/* | LICENSE | .github/* | scripts/* | .editorconfig | .gitattributes | .gitignore) ;;
               *) code=true ;;
             esac
