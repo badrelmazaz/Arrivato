@@ -1,0 +1,47 @@
+# Working on Arrivato
+
+Guidance for coding agents and new contributors. Human-facing detail is in [CONTRIBUTING.md](CONTRIBUTING.md); tool choices are explained in [docs/engineering.md](docs/engineering.md).
+
+## What this is
+
+A SwiftUI iOS app that reminds you to get off at your stop. No account, no server, no tracking: everything stays on the phone. iOS 17 minimum, Swift 5 language mode, Xcode 27.2.
+
+## Commands
+
+| Task | Command |
+| --- | --- |
+| Install tools and git hooks | `just setup` |
+| Build | `just build` |
+| Unit tests | `just test` |
+| Lint (format, project file, workflows) | `just lint` |
+| Format Swift sources | `just format` |
+| Scan history for secrets | `just scan-secrets` |
+| Everything CI checks | `just ci` |
+
+Without `just`: the commands are in the `justfile` and are plain `xcodebuild` and `xcrun` calls.
+
+## Layout
+
+- `Arrivato/Models/`: `Stop` (SwiftData), `TransportKind`, and pure logic with no system dependencies: `ArrivalDecider` (when to alert), `AlertDemo` (demo timing), `AlertReadiness` (settings checklist).
+- `Arrivato/Services/`: `StopMonitor` (geofences via `CLMonitor`), `RideTracker` (one active ride: location, alerts), `Notifier` (local notifications), `StopSearch` (MapKit search).
+- `Arrivato/Views/`: SwiftUI screens.
+- `ArrivatoTests/`: unit tests for the pure logic.
+- The Xcode project uses synchronized folders: a file added under `Arrivato/` or `ArrivatoTests/` joins its target automatically. Do not hand-edit `project.xcproj`; use `xcrun xcodeproj` and run `xcrun xcprojformatter --update Arrivato.xcodeproj`.
+
+## Rules
+
+- **Privacy first.** Nothing may leave the phone unless PRIVACY.md says so. No analytics, accounts, ads or servers.
+- **Pull requests only.** Never push to `main`. Work on a `feat/`, `fix/`, `chore/` or `docs/` branch.
+- **Signed commits** with a GitHub no-reply email. Do not change the signing or email configuration. If signing fails, stop and ask the owner; do not commit unsigned.
+- **Commit at each meaningful checkpoint**, one topic per commit, with a `type: summary` message.
+- **No secrets** in the repository, in commit messages or in logs.
+- **No new dependencies** without the owner's agreement. There are currently none.
+- **Research before deciding.** Before adopting a tool or API, check its current documentation and release state, and record the decision in `docs/engineering.md`.
+- Put pure logic in `Models/` and cover it with unit tests. Keep SwiftUI views thin.
+- Never put the repository inside an iCloud-synced folder; iCloud creates conflict copies ("name 2.swift") that end up in the build.
+
+## Things that surprise people
+
+- The iOS Simulator does not report geofence entries. In Debug builds, swipe a stop right and choose "Simulate arrival".
+- `CLMonitor` names must be alphanumeric.
+- Creating a `CLServiceSession` shows the location prompt, so it is only created once permission is granted.

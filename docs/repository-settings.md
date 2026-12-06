@@ -1,0 +1,87 @@
+# Repository settings
+
+What the GitHub repository is meant to look like, what is in place today, and what waits for the repository to be public. Audited on 7 December 2026 by reading each setting through the GitHub API.
+
+`scripts/github-settings.py --check` reports the current state at any time; `--apply` sets what differs (`just settings-check`, `just settings-apply`).
+
+## Why some things wait
+
+The repository is private on GitHub's free plan. On that plan GitHub refuses rulesets and branch protection ("Upgrade to GitHub Pro or make this repository public"), secret scanning, private vulnerability reporting, code scanning, auto-merge and approval for fork pull requests. All of them are free once the repository is public.
+
+Until then the same rules are kept locally: a pre-push hook refuses pushes to `main`, unsigned commits and commits with a private email, and CI fails a pull request whose commits are not verified.
+
+## Audit
+
+| Practice | State | Status |
+| --- | --- | --- |
+| **Branches and merging** | | |
+| `main` protected: no direct or force pushes, no deletion | Ruleset saved in `.github/rulesets/main.json` | Needs public |
+| Changes only through pull requests | Same ruleset; local pre-push hook meanwhile | Needs public |
+| Signed commits required | Same ruleset; pre-push hook and CI check meanwhile | Needs public |
+| Required status check ("Required checks") | Same ruleset | Needs public |
+| Linear history | Same ruleset; squash is the only merge method | Needs public |
+| Release tags `v*` cannot be moved or deleted | `.github/rulesets/release-tags.json` | Needs public |
+| Squash merge only, title and body from the pull request | On | Applied |
+| Branches deleted after merge | On | Applied |
+| "Update branch" button on pull requests | On | Applied |
+| Auto-merge | Refused on this plan | Needs public |
+| **Actions** | | |
+| Workflow token read-only by default | On | Applied |
+| Actions may not create or approve pull requests | On | Applied |
+| Only GitHub's own actions plus a named allowlist | On | Applied |
+| Actions must be pinned to a commit | On | Applied |
+| Logs and artifacts kept 14 days (was 90) | On | Applied |
+| Outside contributors' workflows wait for approval | Refused on a private repository | Needs public |
+| No secrets or variables defined | None | Applied |
+| No `pull_request_target`, no untrusted text in `run:` | Checked by zizmor in CI | Applied |
+| **Security** | | |
+| Dependabot alerts | On | Applied |
+| Dependabot security updates | On | Applied |
+| Dependabot version updates, monthly and grouped | `.github/dependabot.yml` | Applied |
+| Secret scanning and push protection | Not offered on this plan | Needs public |
+| Secret scan of the full history in CI (Betterleaks) | In `ci.yml` | Applied |
+| Private vulnerability reporting | Not offered on a private repository | Needs public |
+| Code scanning (CodeQL default setup) | Not offered on this plan | Needs public |
+| OpenSSF Scorecard | Workflow present, skipped while private | Needs public |
+| **Community files** | | |
+| README, LICENSE (MPL-2.0), CONTRIBUTING, SECURITY | Present | Applied |
+| Issue forms and pull request template | Present | Applied |
+| CODEOWNERS | `* @badrelmazaz` | Applied |
+| Code of conduct | None | Skipped: needs a contact address the owner is happy to publish |
+| Description and topics | Set | Applied |
+| Homepage | None yet | Not applicable until there is a website or App Store page |
+| Labels for release notes and Dependabot | Created | Applied |
+| Wiki, Projects, Discussions | Off | Applied |
+| **Access** | | |
+| Collaborators | Only the owner | Applied |
+| Deploy keys, webhooks | None | Applied |
+| Environments | None | Not applicable until there is a release workflow |
+
+## Only the owner can do these
+
+These are account settings; no tool can set them for you.
+
+1. **Two-factor authentication or a passkey** on the GitHub account, with the recovery codes saved in the password manager. <https://github.com/settings/security>
+2. **Keep my email addresses private** and **Block command line pushes that expose my email**. Without the first, merging a pull request on github.com writes your primary email into the commit. <https://github.com/settings/emails>
+3. **Vigilant mode** ("Flag unsigned commits as unverified"), so a commit that claims to be yours but is not signed shows as Unverified. <https://github.com/settings/keys>
+4. The SSH **signing** key is already on the account (title "Bitwarden"). Nothing to do.
+
+## Going public
+
+Decided: the repository goes public once pull requests #1 to #3 are merged and the checks below hold. Do not flip the switch before every line is ticked.
+
+- [ ] Pull requests #1, #2 and #3 are merged into `main`.
+- [ ] `just scan-secrets` (Betterleaks, full history) reports no leaks, and a second scanner agrees.
+- [ ] No private email in any commit on any pushed branch (`git log --all --format='%ae %ce'`), in trailers, or in files.
+- [ ] No private data in the tree: local paths, device identifiers, team IDs, screenshots.
+- [ ] Every remote branch is either merged or wanted; stale ones deleted.
+- [ ] README, LICENSE, SECURITY.md and CONTRIBUTING.md read correctly for an outside reader.
+- [ ] The three account settings above are done.
+- [ ] No Actions secrets are defined and no workflow uses `pull_request_target`.
+
+Then:
+
+1. `gh repo edit badrelmazaz/Arrivato --visibility public --accept-visibility-change-consequences`
+2. `just settings-apply`, then `just settings-check` until it reports nothing to change.
+3. Confirm a direct push to `main` and an unsigned commit are both rejected.
+4. Confirm CI passes and the Scorecard workflow ran.

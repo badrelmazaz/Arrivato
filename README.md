@@ -70,9 +70,14 @@ Run the unit tests in Xcode with Product > Test, or from Terminal:
   (`.github/workflows/ci.yml`).
 - Releases are signed tags named `vX.Y.Z`.
 
+- `just setup` installs the pinned tools and the git hooks; `just` lists the
+  tasks (`build`, `test`, `lint`, `format`, `scan-secrets`, `ci`).
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the details and
-[SECURITY.md](SECURITY.md) for reporting security problems. Planned features
-are summarised in [docs/feature-study.md](docs/feature-study.md).
+[SECURITY.md](SECURITY.md) for reporting security problems. Tool choices are
+explained in [docs/engineering.md](docs/engineering.md), repository settings in
+[docs/repository-settings.md](docs/repository-settings.md), and planned
+features in [docs/feature-study.md](docs/feature-study.md).
 
 ## License
 
