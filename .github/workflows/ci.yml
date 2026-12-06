@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The workflow only reads the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces the running check.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    # GitHub's image with Xcode 27 (macOS 27, Apple silicon).
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      # The image's default is an older Xcode 27; the project needs 27.2.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show tool versions
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: Check the project file is in canonical form
+        run: xcrun xcprojformatter Arrivato.xcodeproj | diff - Arrivato.xcodeproj/project.xcproj
+
+      - name: Pick an iPhone simulator
+        id: simulator
+        run: |
+          # The newest general iOS runtime that has an iPhone, and the first
+          # iPhone on it. Runtimes made for a single device model are skipped.
+          udid=$(xcrun simctl list devices available --json | python3 -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          def version(runtime):
+              return [int(n) for n in re.findall(r"\d+", runtime.split("SimRuntime.")[-1])]
+          general = (r for r in devices if re.search(r"SimRuntime\.iOS(-\d+)+$", r))
+          runtimes = sorted(general, key=version, reverse=True)
+          for runtime in runtimes:
+              phones = [d for d in devices[runtime] if d["name"].startswith("iPhone")]
+              if phones:
+                  print(phones[0]["udid"])
+                  break
+          ')
+          if [ -z "$udid" ]; then
+            echo "No iPhone simulator found on this runner." >&2
+            xcrun simctl list devices available
+            exit 1
+          fi
+          xcrun simctl list devices available | grep "$udid"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Build and run unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Arrivato.xcodeproj \
+            -scheme Arrivato \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath DerivedData \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild.log \
+            | grep -E "^(Test (Suite|Case)|\*\*|.*(error|warning):|Testing started|\s+Executed)" || true
+          # The grep above only shortens the log; the result comes from xcodebuild.
+          grep -q "\*\* TEST SUCCEEDED \*\*" xcodebuild.log
+
+      - name: Fail on Swift compiler warnings
+        run: |
+          if grep -E "\.swift:[0-9]+:[0-9]+: warning:" xcodebuild.log; then
+            echo "Swift compiler warnings found." >&2
+            exit 1
+          fi
+
+      - name: Upload the log and test results when something failed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: |
+            xcodebuild.log
+            TestResults.xcresult
+          retention-days: 7
