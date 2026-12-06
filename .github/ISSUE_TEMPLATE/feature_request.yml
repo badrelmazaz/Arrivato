@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an idea or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to be able to do
+      description: Describe the situation on your ride, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      description: Arrivato keeps everything on the phone. Ideas that need a server or an account are unlikely to be accepted.
+      options:
+        - label: This works without sending my location or stops anywhere

@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. Please do not include your home or work address, or exact stop locations you would rather keep private.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Alert did not arrive, or arrived late
+        - Alert sound or repeats
+        - Finding or saving a stop
+        - Permissions (location, notifications)
+        - Appearance or accessibility
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: transport
+    attributes:
+      label: Kind of transport
+      placeholder: Tram, metro, train, bus
+  - type: input
+    id: device
+    attributes:
+      label: iPhone model and iOS version
+      placeholder: iPhone 17, iOS 27.2
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Arrivato version
+      placeholder: 0.1.0 (1), or a commit
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings that may matter
+      description: Location set to Always? Precise Location on? A Focus or Low Power Mode active? Was the app closed?
