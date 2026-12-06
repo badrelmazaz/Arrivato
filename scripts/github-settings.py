@@ -6,7 +6,9 @@
 
 Safe to run again: a setting already in place is left alone. Some settings are
 only offered on public repositories (or a paid plan); those are reported as
-"not available" with GitHub's own message and do not stop the run.
+"not available" with GitHub's own message and do not stop the run. A call that
+fails for another reason is reported as "failed" and the run exits with 1, as
+does --check when something differs.
 
 Needs the GitHub CLI (`gh`), signed in as the repository owner.
 The rulesets come from .github/rulesets/*.json.
@@ -28,7 +30,9 @@ REPOSITORY = {
     "allow_merge_commit": False,
     "allow_rebase_merge": False,
     "squash_merge_commit_title": "PR_TITLE",
-    "squash_merge_commit_message": "PR_BODY",
+    # The commit on main lists the squashed commits. Not the pull request's
+    # description: that is written for the review, with headings and links.
+    "squash_merge_commit_message": "COMMIT_MESSAGES",
     "delete_branch_on_merge": True,
     "allow_update_branch": True,
     "allow_auto_merge": True,
@@ -44,7 +48,11 @@ SECURITY = {
 
 
 class Unavailable(Exception):
-    """GitHub refused the call, usually because of the plan or visibility."""
+    """GitHub does not offer this here, because of the plan or the visibility."""
+
+
+class Failed(Exception):
+    """The call itself went wrong: a rejected value, no network, no login."""
 
 
 def api(method, path, body=None):
@@ -55,18 +63,46 @@ def api(method, path, body=None):
                             capture_output=True, text=True)
     if result.returncode != 0:
         try:
-            message = json.loads(result.stdout).get("message", "")
+            answer = json.loads(result.stdout)
         except ValueError:
-            message = ""
-        raise Unavailable(message or result.stderr.strip() or "request failed")
+            answer = {}
+        message = answer.get("message") or result.stderr.strip() or "request failed"
+        if answer.get("errors"):
+            message += " " + json.dumps(answer["errors"])
+        # 403 and 404 are how GitHub says "not on this plan" or "not for a
+        # private repository". Anything else is a real failure.
+        if str(answer.get("status")) in ("403", "404") or "private repositories" in message:
+            raise Unavailable(message)
+        raise Failed(message)
     return json.loads(result.stdout) if result.stdout.strip() else {}
+
+
+def covers(current, wanted):
+    """True when `current` has everything in `wanted`.
+
+    GitHub answers with more than was sent (defaults, ids, fields added
+    later), so an exact comparison would report a difference forever.
+    Lists of rules and of status checks are matched by their key, in any
+    order; other lists must be equal.
+    """
+    if isinstance(wanted, dict):
+        return isinstance(current, dict) and all(covers(current.get(key), value) for key, value in wanted.items())
+    if isinstance(wanted, list):
+        if not isinstance(current, list):
+            return False
+        for key in ("type", "context"):
+            if wanted and all(isinstance(item, dict) and key in item for item in wanted):
+                by_key = {item.get(key): item for item in current if isinstance(item, dict)}
+                return len(current) == len(wanted) and all(covers(by_key.get(item[key]), item) for item in wanted)
+        return current == wanted
+    return current == wanted
 
 
 class Run:
     def __init__(self, repo, apply):
         self.repo = repo
         self.apply = apply
-        self.counts = {"ok": 0, "changed": 0, "would change": 0, "not available": 0}
+        self.counts = {"ok": 0, "changed": 0, "would change": 0, "not available": 0, "failed": 0}
 
     def report(self, state, name, detail=""):
         self.counts[state] += 1
@@ -78,9 +114,12 @@ class Run:
             current = read()
         except Unavailable as error:
             current, problem = None, str(error)
+        except Failed as error:
+            self.report("failed", name, str(error))
+            return
         else:
             problem = None
-        if problem is None and current == wanted:
+        if problem is None and covers(current, wanted):
             self.report("ok", name)
             return
         if not self.apply:
@@ -94,13 +133,15 @@ class Run:
             self.report("changed", name)
         except Unavailable as error:
             self.report("not available", name, str(error))
+        except Failed as error:
+            self.report("failed", name, str(error))
 
     # Each group below is one area of the repository settings.
 
     def repository(self):
         try:
             repo = api("GET", f"repos/{self.repo}")
-        except Unavailable as error:
+        except (Unavailable, Failed) as error:
             sys.exit(f"Cannot read {self.repo}: {error}")
         print(f"{self.repo} is {repo['visibility']}.\n")
         for key, wanted in REPOSITORY.items():
@@ -170,6 +211,9 @@ class Run:
                 name = json.load(open(path))["name"]
                 self.report("not available", f"ruleset: {name}", str(error))
             return
+        except Failed as error:
+            self.report("failed", "rulesets", str(error))
+            return
         for path in sorted(glob.glob(os.path.join(ROOT, ".github", "rulesets", "*.json"))):
             wanted = json.load(open(path))
             name = wanted["name"]
@@ -179,6 +223,8 @@ class Run:
                 if identifier is None:
                     return None
                 current = api("GET", f"repos/{self.repo}/rulesets/{identifier}")
+                # An empty list of who may bypass is left out of the answer.
+                current.setdefault("bypass_actors", [])
                 return {key: current.get(key) for key in wanted}
 
             def write(identifier=identifier, wanted=wanted):
@@ -199,7 +245,7 @@ def main():
     run.security()
     run.rulesets()
     print("\n" + ", ".join(f"{count} {state}" for state, count in run.counts.items() if count))
-    if not run.apply and run.counts["would change"]:
+    if run.counts["failed"] or (not run.apply and run.counts["would change"]):
         sys.exit(1)
 
 
