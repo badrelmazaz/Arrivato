@@ -1,0 +1,13 @@
+# Tool versions for local development and CI. `mise install` (or `just setup`)
+# installs exactly these; mise.lock records their checksums.
+# Xcode is not managed here: see .xcode-version.
+
+[tools]
+actionlint = "1.7.12"
+"github:betterleaks/betterleaks" = "1.10.1"
+just = "1.59.0"
+lefthook = "2.3.1"
+zizmor = "1.33.1"
+
+[settings]
+lockfile = true
