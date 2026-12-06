@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The card at the top of the stop list while a ride is active: which stop,
-/// how far, and a large "Got it" button. Pulses haptics while "get off now"
-/// is showing.
+/// The card shown while a ride is active: which stop, how far, and a large
+/// "Got it" button. Pulses haptics while "get off now" is showing.
 struct RideCard: View {
     let ride: RideTracker.Ride
     let onGotIt: () -> Void
@@ -10,7 +9,7 @@ struct RideCard: View {
 
     @State private var pulse = 0
 
-    private var isAlerting: Bool { ride.isUrgent && !ride.isSnoozed }
+    private var isAlerting: Bool { ride.phase == .urgent }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -52,8 +51,12 @@ struct RideCard: View {
     }
 
     private var headline: String {
-        if ride.isSnoozed { return "Snoozed" }
-        return ride.isUrgent ? "Get off now" : "Coming up"
+        switch ride.phase {
+        case .countdown: "Starting soon"
+        case .comingUp: "Coming up"
+        case .urgent: "Get off now"
+        case .snoozed: "Snoozed"
+        }
     }
 
     private var detail: String {

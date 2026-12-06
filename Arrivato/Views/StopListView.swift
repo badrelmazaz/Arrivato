@@ -8,13 +8,18 @@ struct StopListView: View {
     @Environment(RideTracker.self) private var rides
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Stop.name) private var stops: [Stop]
+    /// The offer to try the alert is made once, after the first stop is saved.
+    @AppStorage("hasOfferedAlertDemo") private var hasOfferedDemo = false
     @State private var editing: Stop?
     @State private var isAdding = false
+    @State private var stopCountBeforeAdding = 0
+    @State private var isOfferingDemo = false
+    @State private var demo: DemoTarget?
 
     var body: some View {
         NavigationStack {
             List {
-                if let ride = rides.ride {
+                if let ride = rides.ride, !ride.isTest {
                     Section {
                         RideCard(ride: ride, onGotIt: rides.acknowledge, onSnooze: rides.snooze)
                     }
@@ -35,13 +40,30 @@ struct StopListView: View {
                     }
                 }
 
+                if !StopMonitor.canWatchStops {
+                    Section {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("This device cannot watch stops")
+                                    .font(.headline)
+                                Text("The iOS Simulator cannot notice arriving at a stop. Real alerts need an iPhone. You can still try the alert.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                }
+
                 Section {
                     ForEach(stops) { stop in
                         Button { editing = stop } label: { StopRow(stop: stop) }
                             .tint(.primary)
                             .swipeActions(edge: .leading) {
                                 Button("Test alert", systemImage: "bell.badge") {
-                                    Task { await rides.startTest(for: stop) }
+                                    demo = DemoTarget(name: stop.name, kind: stop.kind)
                                 }
                                 .tint(.orange)
                                 #if DEBUG
@@ -56,7 +78,7 @@ struct StopListView: View {
                             }
                             .contextMenu {
                                 Button("Test alert", systemImage: "bell.badge") {
-                                    Task { await rides.startTest(for: stop) }
+                                    demo = DemoTarget(name: stop.name, kind: stop.kind)
                                 }
                                 #if DEBUG
                                 Button("Simulate arrival", systemImage: "location.viewfinder") {
@@ -71,20 +93,46 @@ struct StopListView: View {
                         Text("iOS can watch at most \(StopMonitor.maxRegions) stops at once. Only the first \(StopMonitor.maxRegions) enabled stops are active.")
                     }
                 }
+
+                if !stops.isEmpty {
+                    Section {
+                        Button("Try the alert", systemImage: "bell.badge") { demo = DemoTarget() }
+                    } footer: {
+                        Text("See and hear what Arrivato does when your stop is near. No travel needed.")
+                    }
+                }
             }
             .overlay {
                 if stops.isEmpty {
-                    ContentUnavailableView("No stops yet",
-                                           systemImage: "tram.fill",
-                                           description: Text("Add the stop where you get off and Arrivato will remind you when you get close."))
+                    ContentUnavailableView {
+                        Label("No stops yet", systemImage: "tram.fill")
+                    } description: {
+                        Text("Add the stop where you get off and Arrivato will remind you when you get close.")
+                    } actions: {
+                        Button("Try the alert", systemImage: "bell.badge") { demo = DemoTarget() }
+                    }
                 }
             }
             .navigationTitle("Arrivato")
             .toolbar {
-                Button("Add stop", systemImage: "plus") { isAdding = true }
+                Button("Add stop", systemImage: "plus") {
+                    stopCountBeforeAdding = stops.count
+                    isAdding = true
+                }
             }
-            .sheet(isPresented: $isAdding, onDismiss: resync) {
+            .sheet(isPresented: $isAdding, onDismiss: stopAdded) {
                 AddStopView()
+            }
+            .sheet(item: $demo) { target in
+                AlertDemoView(stopName: target.name, kind: target.kind)
+            }
+            .alert("Try the alert now?", isPresented: $isOfferingDemo) {
+                Button("Try") {
+                    if let stop = stops.first { demo = DemoTarget(name: stop.name, kind: stop.kind) }
+                }
+                Button("Not now", role: .cancel) {}
+            } message: {
+                Text("A short test shows what you will see and hear when your stop is near.")
             }
             .sheet(item: $editing, onDismiss: resync) { stop in
                 NavigationStack {
@@ -107,6 +155,21 @@ struct StopListView: View {
         try? context.save()
         Task { await monitor.sync() }
     }
+
+    private func stopAdded() {
+        resync()
+        if !hasOfferedDemo, stopCountBeforeAdding == 0, !stops.isEmpty {
+            hasOfferedDemo = true
+            isOfferingDemo = true
+        }
+    }
+}
+
+/// What "Try the alert" should show: a saved stop, or a sample.
+private struct DemoTarget: Identifiable {
+    let id = UUID()
+    var name = AlertDemo.sampleStopName
+    var kind = TransportKind.other
 }
 
 private struct StopRow: View {

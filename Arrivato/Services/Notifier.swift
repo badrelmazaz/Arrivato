@@ -12,6 +12,7 @@ enum Notifier {
     static let snoozeAction = "ride.snooze"
     static let stopIDKey = "stopID"
     static let stopNameKey = "stopName"
+    static let isTestKey = "isTest"
 
     /// A synthesised tone made for this app (no third-party audio). Falls
     /// back to the default sound if the file is missing.
@@ -32,14 +33,17 @@ enum Notifier {
         ])
     }
 
-    /// "The stop is coming up." `distance` is the text for how far it is, if known.
-    static func postHeadsUp(stopID: UUID, name: String, distance: String?) {
-        let content = rideContent(stopID: stopID, name: name)
+    /// "The stop is coming up." `distance` is the text for how far it is, if
+    /// known. Delivered at once, or at `date` when given.
+    static func postHeadsUp(stopID: UUID, name: String, distance: String?, isTest: Bool = false,
+                            at date: Date? = nil, now: Date = .now) {
+        let content = rideContent(stopID: stopID, name: name, isTest: isTest)
         content.title = "\(name) is coming up"
         content.body = distance.map { "About \($0) to go. Get ready." } ?? "Get ready to get off."
         content.sound = .default
         content.relevanceScore = 0.8
-        center.add(UNNotificationRequest(identifier: headsUpID(stopID), content: content, trigger: nil))
+        center.add(UNNotificationRequest(identifier: headsUpID(stopID), content: content,
+                                         trigger: trigger(for: date ?? now, now: now)))
     }
 
     /// Schedules "get off now" at `firstAt` and then `repeats` more times,
@@ -48,18 +52,20 @@ enum Notifier {
     ///
     /// - Parameter keepFirst: leave the first alert as it is, because the
     ///   system is delivering it right now.
-    static func scheduleAlerts(stopID: UUID, name: String, firstAt: Date, repeats: Int, keepFirst: Bool = false, now: Date = .now) {
-        let content = rideContent(stopID: stopID, name: name)
+    static func scheduleAlerts(stopID: UUID, name: String, firstAt: Date, repeats: Int, isTest: Bool = false,
+                               keepFirst: Bool = false, now: Date = .now) {
+        let content = rideContent(stopID: stopID, name: name, isTest: isTest)
         content.title = "Get off now: \(name)"
         content.body = "This is your stop."
         content.sound = alertSound
         content.relevanceScore = 1
 
         for index in stride(from: keepFirst ? 1 : 0, through: repeats, by: 1) {
-            let delay = firstAt.addingTimeInterval(Double(index) * ArrivalDecider.repeatInterval).timeIntervalSince(now)
-            // Nil delivers at once. Time triggers must be in the future.
-            let trigger = delay < 1 ? nil : UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
-            center.add(UNNotificationRequest(identifier: alertID(stopID, index), content: content, trigger: trigger))
+            let date = firstAt.addingTimeInterval(Double(index) * ArrivalDecider.repeatInterval)
+            // An alert whose time has passed was already delivered by the system.
+            guard date.timeIntervalSince(now) > -1 else { continue }
+            center.add(UNNotificationRequest(identifier: alertID(stopID, index), content: content,
+                                             trigger: trigger(for: date, now: now)))
         }
         // Drop leftovers from a longer schedule.
         if repeats < ArrivalDecider.maxRepeats {
@@ -75,6 +81,11 @@ enum Notifier {
     /// Stops pending alerts and removes delivered ones, e.g. after "Got it".
     static func clear(stopID: UUID) {
         cancelPendingAlerts(stopID: stopID)
+        removeDelivered(stopID: stopID)
+    }
+
+    /// Removes the delivered notifications of a ride from the Lock Screen and list.
+    static func removeDelivered(stopID: UUID) {
         center.removeDeliveredNotifications(withIdentifiers: allIDs(stopID))
     }
 
@@ -88,11 +99,18 @@ enum Notifier {
         if !older.isEmpty { center.removeDeliveredNotifications(withIdentifiers: older) }
     }
 
-    private static func rideContent(stopID: UUID, name: String) -> UNMutableNotificationContent {
+    /// Nil delivers at once. Time triggers must be in the future.
+    private static func trigger(for date: Date, now: Date) -> UNNotificationTrigger? {
+        let delay = date.timeIntervalSince(now)
+        return delay < 1 ? nil : UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
+    }
+
+    private static func rideContent(stopID: UUID, name: String, isTest: Bool) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
+        if isTest { content.subtitle = "Test" }
         content.categoryIdentifier = rideCategory
         content.threadIdentifier = thread(stopID)
-        content.userInfo = [stopIDKey: stopID.uuidString, stopNameKey: name]
+        content.userInfo = [stopIDKey: stopID.uuidString, stopNameKey: name, isTestKey: isTest]
         // Time Sensitive lets the alert break through Focus modes if the user allows it.
         content.interruptionLevel = .timeSensitive
         return content

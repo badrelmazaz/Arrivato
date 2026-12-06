@@ -46,8 +46,10 @@ Run the unit tests in Xcode with Product > Test, or from Terminal:
   three minutes go by. Location is only tracked during a ride.
 - `ArrivalDecider` holds the rules for when to alert. It is plain logic with
   unit tests in `ArrivatoTests/`.
-- Swipe a stop to the right for "Test alert", to see and hear the alert without
-  travelling.
+- "Try the alert" on the main screen (also "Test alert" on a stop) plays the
+  two steps on a timer with the real notifications and tone, no travel needed.
+  It also checks that notifications, sound, Time Sensitive and location are set
+  so the alert can get through. Its timing lives in `AlertDemo`.
 
 ## Known limits
 

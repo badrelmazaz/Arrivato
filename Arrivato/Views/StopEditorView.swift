@@ -26,6 +26,7 @@ struct StopEditorView: View {
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var visibleRegion: MKCoordinateRegion?
     @State private var isSearchingAgain = false
+    @State private var isTryingAlert = false
     @State private var didLoad = false
 
     var body: some View {
@@ -89,6 +90,12 @@ struct StopEditorView: View {
                     DatePicker("Until", selection: $end, displayedComponents: .hourAndMinute)
                 }
             }
+
+            Section {
+                Button("Test alert", systemImage: "bell.badge") { isTryingAlert = true }
+            } footer: {
+                Text("See and hear this stop's alert without travelling.")
+            }
         }
         .navigationTitle(stop == nil ? "New stop" : "Edit stop")
         .navigationBarTitleDisplayMode(.inline)
@@ -106,6 +113,9 @@ struct StopEditorView: View {
             // Follow the new kind's usual distance, unless the user chose their own.
             if radius == old.defaultRadius { radius = new.defaultRadius }
             showStop()
+        }
+        .sheet(isPresented: $isTryingAlert) {
+            AlertDemoView(stopName: name, kind: kind)
         }
         .sheet(isPresented: $isSearchingAgain) {
             NavigationStack {

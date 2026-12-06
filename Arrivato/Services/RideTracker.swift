@@ -10,22 +10,31 @@ import Observation
 ///
 /// Location is only tracked while a ride is active, to save battery.
 /// `ArrivalDecider` makes the decisions; this class feeds it and acts.
+///
+/// "Try the alert" runs the same alert on a timer, without location.
 @Observable
 @MainActor
 final class RideTracker: NSObject, CLLocationManagerDelegate, UNUserNotificationCenterDelegate {
     struct Ride: Equatable {
+        enum Phase: Equatable {
+            /// Only in "Try the alert": waiting for the heads-up.
+            case countdown(until: Date)
+            case comingUp
+            case urgent
+            case snoozed
+        }
+
         let stopID: UUID
         let name: String
         let kind: TransportKind
-        /// A try-out started by the user. It does not use location.
+        /// "Try the alert", started by the user. It does not use location.
         let isTest: Bool
+        var phase: Phase
         /// Metres left to the stop, when known.
         var distance: Double?
-        var isUrgent = false
-        var isSnoozed = false
     }
 
-    /// The ride in progress, if any. Shown by the stop list.
+    /// The ride in progress, if any.
     private(set) var ride: Ride?
 
     private let manager = CLLocationManager()
@@ -36,7 +45,8 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, UNUserNotification
     @ObservationIgnored private var alertsDue: Date?
     @ObservationIgnored private var clock: Task<Void, Never>?
 
-    private static let testRepeats = 3
+    /// Demo notifications are not tied to a saved stop.
+    private static let demoID = UUID(uuidString: "00000000-0000-0000-0000-0000000000AD")!
     /// Alerts scheduled ahead while still approaching, in case iOS suspends the app.
     private static let safetyNetRepeats = 2
 
@@ -50,57 +60,68 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, UNUserNotification
     // MARK: Starting and ending
 
     /// Starts the alert for a stop whose geofence was just entered.
-    func start(for stop: Stop, isTest: Bool = false) {
+    func start(for stop: Stop) {
         guard ride?.stopID != stop.id else { return }
         if ride != nil { finish() } // A newer stop takes over.
 
         let now = Date.now
-        let guess = isTest ? 8 : ArrivalDecider.firstGuess(radius: stop.radius, typicalSpeed: stop.kind.typicalSpeed)
-        decider = ArrivalDecider(radius: stop.radius, startedAt: now, firstGuess: guess,
-                                 repeats: isTest ? Self.testRepeats : ArrivalDecider.maxRepeats)
+        let guess = ArrivalDecider.firstGuess(radius: stop.radius, typicalSpeed: stop.kind.typicalSpeed)
+        decider = ArrivalDecider(radius: stop.radius, startedAt: now, firstGuess: guess)
         target = CLLocation(latitude: stop.latitude, longitude: stop.longitude)
-        ride = Ride(stopID: stop.id, name: stop.name, kind: stop.kind, isTest: isTest)
+        ride = Ride(stopID: stop.id, name: stop.name, kind: stop.kind, isTest: false, phase: .comingUp)
 
-        Notifier.postHeadsUp(stopID: stop.id, name: stop.name,
-                             distance: isTest ? nil : DistanceFormat.text(stop.radius))
+        Notifier.postHeadsUp(stopID: stop.id, name: stop.name, distance: DistanceFormat.text(stop.radius))
         scheduleSafetyNet(now: now)
-        if !isTest {
-            manager.allowsBackgroundLocationUpdates = true
-            manager.startUpdatingLocation()
-        }
-        clock = Task { [weak self] in
-            var ticks = 0
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                ticks += 1
-                await self?.tick(tidy: ticks.isMultiple(of: 5))
-            }
-        }
+        manager.allowsBackgroundLocationUpdates = true
+        manager.startUpdatingLocation()
+        startClock()
     }
 
-    /// Lets the user see and hear the alert without travelling.
-    func startTest(for stop: Stop) async {
-        _ = await Notifier.requestAuthorization()
-        start(for: stop, isTest: true)
+    /// "Try the alert": a countdown, the heads-up, then "get off now" with a
+    /// few repeats. All notifications are handed to the system right away, so
+    /// the demo carries on while the phone is locked or the app is suspended.
+    /// Does nothing while a real ride is in progress.
+    func startDemo(name: String, kind: TransportKind) {
+        if let ride {
+            guard ride.isTest else { return }
+            acknowledge()
+        }
+        let now = Date.now
+        let schedule = AlertDemo.schedule(from: now)
+        ride = Ride(stopID: Self.demoID, name: name, kind: kind, isTest: true, phase: .countdown(until: schedule.headsUp))
+
+        Notifier.postHeadsUp(stopID: Self.demoID, name: name, distance: nil, isTest: true, at: schedule.headsUp, now: now)
+        Notifier.scheduleAlerts(stopID: Self.demoID, name: name, firstAt: schedule.alerts[0],
+                                repeats: AlertDemo.repeats, isTest: true, now: now)
+        alertsDue = schedule.alerts[0]
+        startClock()
     }
 
-    /// "Got it": the user is getting off.
+    /// "Got it": the user is getting off. Also cancels a demo.
     func acknowledge() {
         guard let ride else { return }
-        Notifier.clear(stopID: ride.stopID)
+        let stopID = ride.stopID
+        Notifier.clear(stopID: stopID)
         finish()
+        // An alert the system was still delivering can show up a moment
+        // later. Sweep once more so nothing is left behind.
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            Notifier.removeDelivered(stopID: stopID)
+        }
     }
 
     /// Pauses the urgent alert for a minute.
     func snooze() {
-        guard let current = ride, current.isUrgent else { return }
+        guard let current = ride, current.phase == .urgent else { return }
         let now = Date.now
         decider?.snooze(at: now)
         Notifier.clear(stopID: current.stopID)
         let resume = now.addingTimeInterval(ArrivalDecider.snoozeTime)
-        Notifier.scheduleAlerts(stopID: current.stopID, name: current.name, firstAt: resume, repeats: repeats, now: now)
+        Notifier.scheduleAlerts(stopID: current.stopID, name: current.name, firstAt: resume,
+                                repeats: repeats, isTest: current.isTest, now: now)
         alertsDue = resume
-        ride?.isSnoozed = true
+        ride?.phase = .snoozed
     }
 
     /// The geofence reported leaving the stop's circle.
@@ -109,6 +130,18 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, UNUserNotification
         let action = decider.exitedRegion(at: .now)
         self.decider = decider
         handle(action)
+    }
+
+    private func startClock() {
+        clock?.cancel()
+        clock = Task { [weak self] in
+            var ticks = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                ticks += 1
+                await self?.tick(tidy: ticks.isMultiple(of: 5))
+            }
+        }
     }
 
     private func finish() {
@@ -127,11 +160,27 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, UNUserNotification
     // MARK: Decisions
 
     private func tick(tidy: Bool) async {
+        guard let current = ride else { return }
+        let now = Date.now
+        if case .countdown(let until) = current.phase {
+            guard now >= until else { return }
+            // The system has just delivered the heads-up of the demo.
+            decider = ArrivalDecider(radius: 0, startedAt: until, firstGuess: AlertDemo.urgentGap, repeats: AlertDemo.repeats)
+            ride?.phase = .comingUp
+        }
         guard var decider else { return }
-        let action = decider.timeUpdate(at: .now)
+        // After iOS suspended the app past the alert time, the system has
+        // already alerted on schedule. Follow that schedule, not the wake-up.
+        let overdue = decider.phase == .approaching && now > decider.deadline
+        var action = decider.timeUpdate(at: overdue ? decider.deadline : now)
         self.decider = decider
         handle(action)
-        if tidy, let ride, ride.isUrgent {
+        if overdue, var later = self.decider {
+            action = later.timeUpdate(at: now)
+            self.decider = later
+            handle(action)
+        }
+        if tidy, let ride, ride.phase == .urgent {
             await Notifier.keepOnlyLatest(stopID: ride.stopID)
         }
     }
@@ -174,22 +223,21 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, UNUserNotification
     private func scheduleSafetyNet(now: Date) {
         guard let ride, let decider else { return }
         Notifier.scheduleAlerts(stopID: ride.stopID, name: ride.name, firstAt: decider.deadline,
-                                repeats: min(Self.safetyNetRepeats, repeats), now: now)
+                                repeats: min(Self.safetyNetRepeats, repeats), isTest: ride.isTest, now: now)
         alertsDue = decider.deadline
     }
 
     private func startUrgentAlerts() {
         guard let current = ride else { return }
         let now = Date.now
-        // If the system is delivering the scheduled alert right now, build on
-        // it instead of sounding a second one.
-        let systemIsAlerting = alertsDue.map { abs($0.timeIntervalSince(now)) <= 3 } ?? false
-        let first = systemIsAlerting ? (alertsDue ?? now) : now
+        // If the scheduled alert is due about now, or already went out while
+        // the app was suspended, build on it instead of sounding a second one.
+        let systemHasIt = alertsDue.map { $0 <= now.addingTimeInterval(3) } ?? false
+        let first = systemHasIt ? (alertsDue ?? now) : now
         Notifier.scheduleAlerts(stopID: current.stopID, name: current.name, firstAt: first,
-                                repeats: repeats, keepFirst: systemIsAlerting, now: now)
+                                repeats: repeats, isTest: current.isTest, keepFirst: systemHasIt, now: now)
         alertsDue = first
-        ride?.isUrgent = true
-        ride?.isSnoozed = false
+        ride?.phase = .urgent
     }
 
     private var repeats: Int { decider?.repeats ?? ArrivalDecider.maxRepeats }
@@ -218,10 +266,11 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, UNUserNotification
         let info = response.notification.request.content.userInfo
         guard let text = info[Notifier.stopIDKey] as? String, let stopID = UUID(uuidString: text) else { return }
         let name = info[Notifier.stopNameKey] as? String ?? ""
-        await respond(to: response.actionIdentifier, stopID: stopID, name: name)
+        let isTest = info[Notifier.isTestKey] as? Bool ?? false
+        await respond(to: response.actionIdentifier, stopID: stopID, name: name, isTest: isTest)
     }
 
-    private func respond(to action: String, stopID: UUID, name: String) {
+    private func respond(to action: String, stopID: UUID, name: String, isTest: Bool) {
         // After iOS has restarted the app there is no ride in memory, but the
         // scheduled alerts still need to be stopped or moved.
         let isCurrent = ride?.stopID == stopID
@@ -236,7 +285,8 @@ final class RideTracker: NSObject, CLLocationManagerDelegate, UNUserNotification
                 Notifier.clear(stopID: stopID)
                 Notifier.scheduleAlerts(stopID: stopID, name: name,
                                         firstAt: now.addingTimeInterval(ArrivalDecider.snoozeTime),
-                                        repeats: ArrivalDecider.maxRepeats, now: now)
+                                        repeats: isTest ? AlertDemo.repeats : ArrivalDecider.maxRepeats,
+                                        isTest: isTest, now: now)
             }
         default:
             break // A tap opens the app, which shows the ride.

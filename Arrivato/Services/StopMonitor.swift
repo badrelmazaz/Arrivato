@@ -50,6 +50,13 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
         _ = await Notifier.requestAuthorization()
     }
 
+    /// False where geofences are unsupported, e.g. in the iOS Simulator. Stops
+    /// can be saved there, but arriving at one is never noticed.
+    static var canWatchStops: Bool { CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) }
+
+    /// False when the user has limited the app to an approximate location.
+    var isLocationPrecise: Bool { manager.accuracyAuthorization == .fullAccuracy }
+
     /// Where the phone last was, if iOS already knows. Used to rank search results.
     var lastKnownLocation: CLLocation? { manager.location }
 
