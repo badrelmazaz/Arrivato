@@ -1,5 +1,7 @@
 # Arrivato
 
+[![CI](https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml)
+
 A free, open-source iOS app that reminds you to get off at your stop. Save the
 stops where you get off the tram, train, or metro, optionally with the days and
 times you usually ride, and Arrivato sends a notification when you get close.
