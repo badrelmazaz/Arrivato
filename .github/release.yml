@@ -1,0 +1,19 @@
+# How GitHub groups pull requests in automatically generated release notes.
+# Pull requests are sorted by label; the first matching category wins.
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: New
+      labels:
+        - enhancement
+    - title: Fixed
+      labels:
+        - bug
+    - title: Dependencies
+      labels:
+        - dependencies
+    - title: Other changes
+      labels:
+        - "*"
