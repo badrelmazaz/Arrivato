@@ -13,9 +13,17 @@ pull="$2"
 # GitHub's private addresses, and the address GitHub itself commits with.
 allowed='^([0-9]+\+)?[][A-Za-z0-9._-]+@users\.noreply\.github\.com$|^noreply@github\.com$'
 
-problems=$(gh api --paginate "repos/$repo/pulls/$pull/commits" --jq '
+# Fetched first and on its own, so a failed request stops the script instead
+# of looking like a pull request with nothing wrong.
+commits=$(gh api --paginate "repos/$repo/pulls/$pull/commits" --jq '
   .[] | [.sha[0:7], (.commit.verification.verified | tostring), .commit.verification.reason,
-         .commit.author.email, .commit.committer.email] | @tsv' |
+         .commit.author.email, .commit.committer.email] | @tsv')
+if [ -z "$commits" ]; then
+  echo "GitHub listed no commits for pull request $pull of $repo." >&2
+  exit 1
+fi
+
+problems=$(printf '%s\n' "$commits" |
   while IFS="$(printf '\t')" read -r sha verified reason author committer; do
     [ "$verified" = "true" ] || echo "$sha is not verified ($reason)"
     for email in "$author" "$committer"; do

@@ -8,10 +8,12 @@ on:
 # No permissions by default; each job asks for what it needs.
 permissions: {}
 
-# A newer push to the same branch or pull request replaces the running check.
+# A newer push to the same pull request replaces the running check. On main
+# every commit is checked to the end: a run that was cancelled by a later,
+# documentation-only commit would leave a code change unbuilt.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Decides which of the jobs below are worth running, so a change to the
@@ -30,15 +32,27 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          # The full history, so a push of several commits can be compared
+          # with the commit before the push.
+          fetch-depth: 0
 
       - name: Sort the changed files
         id: sort
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
           # On a pull request HEAD is the merge commit, so its first parent is
-          # the base branch. On main it is the commit before the push.
-          if ! files=$(git diff --name-only HEAD^1 HEAD 2>/dev/null); then
-            echo "No parent commit; treating everything as changed."
+          # the base branch. On main the base is the commit before the push,
+          # which may be several commits back.
+          base="HEAD^1"
+          if [ "$EVENT" = "push" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          fi
+          # Without rename detection, so a file moved out of the app still
+          # counts as a change to the app.
+          if ! files=$(git diff --no-renames --name-only "$base" HEAD 2>/dev/null); then
+            echo "Cannot compare with $base; treating everything as changed."
             echo "code=true" >> "$GITHUB_OUTPUT"
             echo "workflows=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -183,8 +197,20 @@ jobs:
       - name: Scan the history for secrets
         run: betterleaks git . --no-banner --redact
 
+      - name: Check for accidental copies such as "file 2.swift"
+        run: |
+          if git ls-files | grep -E ' [0-9]+(\.[^./]+)?$'; then
+            echo "These look like copies made by a sync service or the Finder. Remove or rename them." >&2
+            exit 1
+          fi
+
+      # Branches of this repository only. A pull request from a fork may
+      # carry unsigned commits: it is squashed into one commit that GitHub
+      # signs, and the contributor's email is theirs to choose.
       - name: Check that commits are signed and carry no private email
-        if: github.event_name == 'pull_request'
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}

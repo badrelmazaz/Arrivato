@@ -6,6 +6,9 @@ name: Scorecard
 on:
   push:
     branches: [main]
+  # Also weekly, so the published score does not go stale between merges.
+  schedule:
+    - cron: "23 5 * * 1"
 
 permissions: {}
 
@@ -16,7 +19,7 @@ concurrency:
 jobs:
   analysis:
     name: Scorecard analysis
-    if: github.event.repository.visibility == 'public'
+    if: github.repository_visibility == 'public'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
