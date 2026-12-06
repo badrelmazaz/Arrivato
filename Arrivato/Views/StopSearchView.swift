@@ -33,16 +33,20 @@ struct StopSearchView: View {
                         .submitLabel(.search)
                         .autocorrectionDisabled()
                         .onSubmit { Task { await search.searchAll() } }
+                        .accessibilityAddTraits(.isSearchField)
                     if !query.isEmpty {
                         Button {
                             query = ""
                             isFieldFocused = true
                         } label: {
-                            Image(systemName: "xmark.circle.fill")
+                            Label("Clear text", systemImage: "xmark.circle.fill")
+                                .labelStyle(.iconOnly)
+                                // A small drawing with a full-size place to tap.
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel("Clear text")
                     }
                 }
             }
@@ -53,14 +57,16 @@ struct StopSearchView: View {
                 }
             }
             content
+        }
+        // Pinned above the keyboard, so it is in reach however long the results are.
+        .pinnedBottomBar {
             if let onChooseOnMap {
-                Section {
-                    Button(action: onChooseOnMap) {
-                        Label("Choose on the map", systemImage: "mappin.and.ellipse")
-                    }
-                } footer: {
-                    Text("For stops that search can't find.")
+                Button(action: onChooseOnMap) {
+                    Label("Choose on the map", systemImage: "mappin.and.ellipse")
+                        .frame(maxWidth: .infinity)
                 }
+                .controlSize(.large)
+                .padding(.horizontal)
             }
         }
         .onChange(of: query) { _, text in search.update(query: text) }
@@ -72,7 +78,7 @@ struct StopSearchView: View {
 
     @ViewBuilder private var content: some View {
         if trimmedQuery.isEmpty {
-            Text("Type the name of the stop where you get off, as it is written on the sign at the stop.")
+            Text(hint)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .listRowBackground(Color.clear)
@@ -106,6 +112,14 @@ struct StopSearchView: View {
             }
         } else {
             suggestionsSection
+        }
+    }
+
+    private var hint: LocalizedStringResource {
+        if onChooseOnMap == nil {
+            "Type the name of the stop where you get off, as it is written on the sign at the stop."
+        } else {
+            "Type the name of the stop where you get off, as it is written on the sign at the stop. If search can't find it, choose the place on the map."
         }
     }
 
