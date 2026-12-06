@@ -28,3 +28,10 @@ pre-commit:
           echo "$copies"
           exit 1
         fi
+
+pre-push:
+  jobs:
+    # Stands in for GitHub's branch rules while they cannot be enforced there.
+    - name: push-rules
+      run: scripts/pre-push-check.sh
+      use_stdin: true
