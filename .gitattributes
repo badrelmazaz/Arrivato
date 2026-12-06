@@ -1,0 +1,11 @@
+# Normalise line endings to LF in the repository.
+* text=auto eol=lf
+
+*.swift text diff=swift
+*.md text diff=markdown
+*.xcproj text
+*.entitlements text
+*.plist text
+
+*.png binary
+*.caf binary
