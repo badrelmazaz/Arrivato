@@ -1,10 +1,38 @@
+# Dependabot version updates, kept quiet on purpose:
+# one check a month, updates bundled into at most two pull requests, and
+# nothing proposed until a release is a week old.
+#
+# Security updates are separate. They come from Dependabot alerts (switched on
+# in the repository settings), open as soon as a fix exists, and ignore the
+# schedule and the cooldown below.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      # The first day of each month, in the morning.
+      interval: monthly
+      time: "07:00"
+      timezone: Europe/Warsaw
+    # Wait a week after a release before proposing it.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    groups:
+      # Everything that should be safe, in one pull request.
+      actions-minor-and-patch:
+        update-types: [minor, patch]
+      # Major versions together, apart from the rest: they need a real look.
+      actions-major:
+        update-types: [major]
     commit-message:
-      prefix: ci
+      # Gives "chore(deps): ...".
+      prefix: chore
+      include: scope
     labels:
       - dependencies
+      - github-actions
+
+  # There are no Swift packages yet. When the first one is added, add an entry
+  # for the `swift` ecosystem here (an entry without a Package.resolved only
+  # produces errors).

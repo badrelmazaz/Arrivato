@@ -4,6 +4,10 @@
 # secret scanning with push protection, private vulnerability reporting and
 # auto-merge. Safe to run again; existing rulesets are updated by name.
 #
+# Not covered here, to add by hand once public (see CONTRIBUTING.md): CodeQL
+# for Swift, the OpenSSF Scorecard workflow, and zizmor results in the
+# Security tab.
+#
 # Needs the GitHub CLI, signed in as the repository owner:
 #   sh scripts/apply-github-protection.sh
 set -eu
@@ -27,3 +31,7 @@ JSON
 
 gh api -X PUT "repos/$repo/private-vulnerability-reporting" && echo "private vulnerability reporting: enabled"
 gh api -X PATCH "repos/$repo" -F allow_auto_merge=true --jq '"auto-merge allowed: \(.allow_auto_merge)"'
+
+# Workflows from first-time and outside contributors wait for approval.
+gh api -X PUT "repos/$repo/actions/permissions/fork-pr-contributor-approval" \
+  -f approval_policy=all_external_contributors && echo "fork pull request approval: all outside contributors"
