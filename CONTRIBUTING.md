@@ -30,6 +30,10 @@ Development is trunk-based.
 - Every change reaches `main` through a pull request that passes CI, merged as one squashed commit.
 - Releases are signed tags named `vX.Y.Z`.
 
+The rules for `main` and for release tags are kept in `.github/rulesets/`.
+GitHub only enforces them on public repositories (or with a paid plan);
+`scripts/apply-github-protection.sh` applies them.
+
 ## Commits and pull requests
 
 - Commits on `main` must be signed. Squash merges made on github.com are signed by GitHub.
