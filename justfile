@@ -40,7 +40,7 @@ format:
 scan-secrets:
     mise exec -- betterleaks git . --no-banner --redact
 
-# Everything CI checks, locally.
+# The CI checks that can run on this Mac. CI also checks the commits of a pull request.
 ci: lint scan-secrets test
 
 # Report which GitHub repository settings differ from the intended ones.

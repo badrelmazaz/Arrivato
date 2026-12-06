@@ -10,13 +10,13 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 
 | Task | Command |
 | --- | --- |
-| Install tools and git hooks | `just setup` |
+| Install tools and git hooks | `mise install`, then `mise exec -- just setup` |
 | Build | `just build` |
 | Unit tests | `just test` |
 | Lint (format, project file, workflows) | `just lint` |
 | Format Swift sources | `just format` |
 | Scan history for secrets | `just scan-secrets` |
-| Everything CI checks | `just ci` |
+| The CI checks that run on a Mac | `just ci` |
 
 Without `just`: the commands are in the `justfile` and are plain `xcodebuild` and `xcrun` calls.
 
@@ -40,8 +40,19 @@ Without `just`: the commands are in the `justfile` and are plain `xcodebuild` an
 - Put pure logic in `Models/` and cover it with unit tests. Keep SwiftUI views thin.
 - Never put the repository inside an iCloud-synced folder; iCloud creates conflict copies ("name 2.swift") that end up in the build.
 
+## Every pull request
+
+Do this for each pull request as soon as it is ready, without being asked:
+
+1. Push the branch and open the pull request with a clear description. The title is a Conventional Commits line (`type: summary`); it becomes the commit on `main`.
+2. Review the full diff against `main` independently: correctness, security, tests, documentation, and anything that should not be public (emails, local paths, device identifiers). Post the findings as one comment on the pull request.
+3. Fix what the review found, failing checks and conflicts, with signed commits. Say briefly in a comment what changed.
+4. Stop when CI is green, there are no conflicts and no open findings. Do not approve it. Merge only when the owner asks for that pull request to be merged.
+5. Tell the owner it is ready to merge, with the link.
+
 ## Things that surprise people
 
 - The iOS Simulator does not report geofence entries. In Debug builds, swipe a stop right and choose "Simulate arrival".
 - `CLMonitor` names must be alphanumeric.
+- Changing a pull request's base branch does not re-run CI. Push a commit or re-run the checks afterwards, so they reflect the new base.
 - Creating a `CLServiceSession` shows the location prompt, so it is only created once permission is granted.

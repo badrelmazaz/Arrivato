@@ -26,7 +26,7 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 
 - **Chosen:** lefthook 2.3.1, configured in `lefthook.yml`. A single binary, fast, plain YAML.
 - **Considered:** prek 0.6.0, a Rust rewrite of pre-commit. Promising but pre-1.0, and its hook ecosystem assumes Python tooling this project does not use.
-- Hooks are quick and only look at what is being committed or pushed. CI repeats every check, so skipping a hook (`LEFTHOOK=0`) cannot land unchecked code.
+- Hooks are quick and only look at what is being committed or pushed. CI repeats these checks, so skipping a hook (`LEFTHOOK=0`) cannot land unchecked code.
 - The pre-push hook stands in for GitHub's branch rules while those cannot be enforced: no pushes to `main`, no unsigned commits, no private email.
 
 ## Task runner: just

@@ -18,10 +18,16 @@ Until then the same rules are kept locally: a pre-push hook refuses pushes to `m
 | `main` protected: no direct or force pushes, no deletion | Ruleset saved in `.github/rulesets/main.json` | Needs public |
 | Changes only through pull requests | Same ruleset; local pre-push hook meanwhile | Needs public |
 | Signed commits required | Same ruleset; pre-push hook and CI check meanwhile | Needs public |
-| Required status check ("Required checks") | Same ruleset | Needs public |
+| Required status checks ("Required checks", "Pull request title") | Same ruleset | Needs public |
+| Branch must be up to date before merging | Not required: with one maintainer and squash merges it only adds re-runs. Revisit when there are regular contributors | Decided against |
+| Review conversations resolved before merging | Same ruleset | Needs public |
+| Stale approvals dismissed on a new push | Same ruleset (no approvals are required yet) | Needs public |
+| Squash is the only merge method, also in the ruleset | Same ruleset; already the only method in the repository settings | Needs public |
+| Pull request title follows Conventional Commits | `.github/workflows/pr-title.yml` | Applied |
+| Nobody may bypass the rules, the owner included | Same ruleset (no bypass list). The owner can still merge their own pull requests: no approval is required | Needs public |
 | Linear history | Same ruleset; squash is the only merge method | Needs public |
 | Release tags `v*` cannot be moved or deleted | `.github/rulesets/release-tags.json` | Needs public |
-| Squash merge only, title and body from the pull request | On | Applied |
+| Squash merge only; the commit takes the pull request's title and lists the squashed commits | On | Applied |
 | Branches deleted after merge | On | Applied |
 | "Update branch" button on pull requests | On | Applied |
 | Auto-merge | Refused on this plan | Needs public |
@@ -57,14 +63,15 @@ Until then the same rules are kept locally: a pre-push hook refuses pushes to `m
 | Deploy keys, webhooks | None | Applied |
 | Environments | None | Not applicable until there is a release workflow |
 
-## Only the owner can do these
+## Account settings
 
-These are account settings; no tool can set them for you.
+These belong to the owner's GitHub account, not to the repository, and no tool can set them:
 
-1. **Two-factor authentication or a passkey** on the GitHub account, with the recovery codes saved in the password manager. <https://github.com/settings/security>
-2. **Keep my email addresses private** and **Block command line pushes that expose my email**. Without the first, merging a pull request on github.com writes your primary email into the commit. <https://github.com/settings/emails>
-3. **Vigilant mode** ("Flag unsigned commits as unverified"), so a commit that claims to be yours but is not signed shows as Unverified. <https://github.com/settings/keys>
-4. The SSH **signing** key is already on the account (title "Bitwarden"). Nothing to do.
+1. Two-factor authentication or a passkey. <https://github.com/settings/security>
+2. "Keep my email addresses private" and "Block command line pushes that expose my email". Without the first, merging a pull request on github.com writes the account's primary email into the commit. <https://github.com/settings/emails>
+3. Vigilant mode ("Flag unsigned commits as unverified"), so a commit that claims to be the owner's but is not signed shows as Unverified. <https://github.com/settings/keys>
+
+The repository can only confirm the second from the outside: every commit on `main` carries a no-reply address, which CI checks on each pull request.
 
 ## Going public
 
@@ -74,9 +81,10 @@ Decided: the repository goes public once pull requests #1 to #3 are merged and t
 - [ ] `just scan-secrets` (Betterleaks, full history) reports no leaks, and a second scanner agrees.
 - [ ] No private email in any commit on any pushed branch (`git log --all --format='%ae %ce'`), in trailers, or in files.
 - [ ] No private data in the tree: local paths, device identifiers, team IDs, screenshots.
+- [ ] No private data in the titles, descriptions and comments of pull requests and issues, or in the repository description: they become public too.
 - [ ] Every remote branch is either merged or wanted; stale ones deleted.
 - [ ] README, LICENSE, SECURITY.md and CONTRIBUTING.md read correctly for an outside reader.
-- [ ] The three account settings above are done.
+- [ ] The account settings above are in place.
 - [ ] No Actions secrets are defined and no workflow uses `pull_request_target`.
 
 Then:
@@ -84,4 +92,4 @@ Then:
 1. `gh repo edit badrelmazaz/Arrivato --visibility public --accept-visibility-change-consequences`
 2. `just settings-apply`, then `just settings-check` until it reports nothing to change.
 3. Confirm a direct push to `main` and an unsigned commit are both rejected.
-4. Confirm CI passes and the Scorecard workflow ran.
+4. Confirm CI passes on the next pull request. The Scorecard workflow runs on the next push to `main` and then weekly.

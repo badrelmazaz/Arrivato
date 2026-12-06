@@ -66,11 +66,13 @@ Run the unit tests in Xcode with Product > Test, or from Terminal:
 - `main` is always releasable and protected. Work happens on short-lived
   `feat/…`, `fix/…`, `chore/…` and `docs/…` branches and reaches `main` through
   a pull request, merged as one signed, squashed commit.
-- Every pull request is built and unit-tested on GitHub Actions
-  (`.github/workflows/ci.yml`).
+- Every pull request that changes code is built and unit-tested on GitHub
+  Actions (`.github/workflows/ci.yml`); every pull request is scanned for
+  secrets.
 - Releases are signed tags named `vX.Y.Z`.
 
-- `just setup` installs the pinned tools and the git hooks; `just` lists the
+- `mise install` installs the pinned tools and `mise exec -- just setup` the
+  git hooks; `just` lists the
   tasks (`build`, `test`, `lint`, `format`, `scan-secrets`, `ci`).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the details and
