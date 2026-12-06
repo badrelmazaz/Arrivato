@@ -18,6 +18,7 @@ struct StopSearchView: View {
     @State private var search = StopSearch()
     @State private var query = ""
     @FocusState private var isFieldFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespaces) }
 
@@ -49,6 +50,11 @@ struct StopSearchView: View {
                         .foregroundStyle(.secondary)
                     }
                 }
+                if let onChooseOnMap, !pinsChooseOnMap {
+                    Button(action: onChooseOnMap) {
+                        Label("Choose on the map", systemImage: "mappin.and.ellipse")
+                    }
+                }
             }
             if search.isSearching {
                 HStack(spacing: 12) {
@@ -60,7 +66,7 @@ struct StopSearchView: View {
         }
         // Pinned above the keyboard, so it is in reach however long the results are.
         .pinnedBottomBar {
-            if let onChooseOnMap {
+            if let onChooseOnMap, pinsChooseOnMap {
                 Button(action: onChooseOnMap) {
                     Label("Choose on the map", systemImage: "mappin.and.ellipse")
                         .frame(maxWidth: .infinity)
@@ -114,6 +120,11 @@ struct StopSearchView: View {
             suggestionsSection
         }
     }
+
+    /// At the largest text sizes a pinned button would leave too little room
+    /// between the search field and the keyboard. It is then a row right
+    /// under the search field, ahead of the results.
+    private var pinsChooseOnMap: Bool { !dynamicTypeSize.isAccessibilitySize }
 
     private var hint: LocalizedStringResource {
         if onChooseOnMap == nil {
