@@ -15,7 +15,7 @@ enum AlertDemo {
     /// Repeats of "get off now", at the real spacing, if nobody taps "Got it".
     static let repeats = 2
     /// Shown when the demo is not started from a saved stop.
-    static let sampleStopName = "Your stop"
+    static let sampleStopName = "Sample Stop"
 
     /// When the heads-up and each "get off now" alert are due for a demo
     /// started at `start`.
