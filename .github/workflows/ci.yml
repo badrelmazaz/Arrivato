@@ -5,9 +5,8 @@ on:
   push:
     branches: [main]
 
-# The workflow only reads the repository.
-permissions:
-  contents: read
+# No permissions by default; each job asks for what it needs.
+permissions: {}
 
 # A newer push to the same branch or pull request replaces the running check.
 concurrency:
@@ -15,11 +14,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides which of the jobs below are worth running, so a change to the
+  # documentation does not spend macOS minutes.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.sort.outputs.code }}
+      workflows: ${{ steps.sort.outputs.workflows }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Sort the changed files
+        id: sort
+        run: |
+          # On a pull request HEAD is the merge commit, so its first parent is
+          # the base branch. On main it is the commit before the push.
+          if ! files=$(git diff --name-only HEAD^1 HEAD 2>/dev/null); then
+            echo "No parent commit; treating everything as changed."
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "workflows=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s\n' "$files"
+          code=false
+          workflows=false
+          while IFS= read -r file; do
+            case "$file" in
+              "") ;;
+              .github/workflows/*) workflows=true; code=true ;;
+              .github/dependabot.yml) workflows=true ;;
+              *.md | docs/* | LICENSE | .github/* | scripts/* | .editorconfig | .gitattributes | .gitignore) ;;
+              *) code=true ;;
+            esac
+          done <<< "$files"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "workflows=$workflows" >> "$GITHUB_OUTPUT"
+          echo "code changed: $code, workflows changed: $workflows"
+
   test:
     name: Build and test
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # GitHub's image with Xcode 27 (macOS 27, Apple silicon).
     runs-on: xcode-27
     timeout-minutes: 30
+    permissions:
+      contents: read
     env:
       # The image's default is an older Xcode 27; the project needs 27.2.
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
@@ -33,9 +81,13 @@ jobs:
         run: |
           sw_vers
           xcodebuild -version
+          xcrun swift-format --version
 
       - name: Check the project file is in canonical form
         run: xcrun xcprojformatter Arrivato.xcodeproj | diff - Arrivato.xcodeproj/project.xcproj
+
+      - name: Check formatting
+        run: xcrun swift-format lint --strict --recursive --configuration .swift-format Arrivato ArrivatoTests
 
       - name: Pick an iPhone simulator
         id: simulator
@@ -64,12 +116,14 @@ jobs:
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
       - name: Build and run unit tests
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
         run: |
           set -o pipefail
           xcodebuild test \
             -project Arrivato.xcodeproj \
             -scheme Arrivato \
-            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
             -derivedDataPath DerivedData \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO \
@@ -94,3 +148,58 @@ jobs:
             xcodebuild.log
             TestResults.xcresult
           retention-days: 7
+
+  # Checks the workflow files themselves, only when they change.
+  workflow-lint:
+    name: Lint workflows
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run actionlint
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$archive"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          # Results go to the job log. Uploading them to the Security tab
+          # needs code scanning, which is not available on a private repository.
+          advanced-security: false
+          annotations: true
+
+  # The one check the branch rules require. It always reports, also when the
+  # jobs above were skipped, so a skipped job never leaves a pull request stuck.
+  required:
+    name: Required checks
+    if: always()
+    needs: [changes, test, workflow-lint]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac
