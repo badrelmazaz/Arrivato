@@ -59,6 +59,21 @@ Run the unit tests in Xcode with Product > Test, or from Terminal:
 - Underground metro has little or no GPS. Alerts there depend on Wi-Fi and cell
   signal and may be late or missed.
 
+## Development
+
+- `main` is always releasable and protected. Work happens on short-lived
+  `feat/…`, `fix/…`, `chore/…` and `docs/…` branches and reaches `main` through
+  a pull request, merged as one signed, squashed commit.
+- Every pull request is built and unit-tested on GitHub Actions
+  (`.github/workflows/ci.yml`).
+- Releases are signed tags named `vX.Y.Z`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the details and
+[SECURITY.md](SECURITY.md) for reporting security problems. Planned features
+are summarised in [docs/feature-study.md](docs/feature-study.md).
+
 ## License
 
-To be decided.
+[Mozilla Public License 2.0](LICENSE). You may use and share the code, also in
+other apps. Changes to Arrivato's own files must stay open under the same
+license.
