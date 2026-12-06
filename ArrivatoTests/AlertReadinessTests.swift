@@ -3,13 +3,15 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import XCTest
+
 @testable import Arrivato
 
 final class AlertReadinessTests: XCTestCase {
     private var allGood: AlertReadiness {
-        AlertReadiness(notificationsAllowed: true, notificationsUndecided: false, soundOn: true,
-                       timeSensitiveOn: true, showsOnLockScreen: true, showsBanners: true,
-                       locationAlways: true, locationPrecise: true, canWatchStops: true)
+        AlertReadiness(
+            notificationsAllowed: true, notificationsUndecided: false, soundOn: true,
+            timeSensitiveOn: true, showsOnLockScreen: true, showsBanners: true,
+            locationAlways: true, locationPrecise: true, canWatchStops: true)
     }
 
     private func row(_ id: String, in readiness: AlertReadiness) -> AlertReadiness.Row? {
@@ -18,8 +20,9 @@ final class AlertReadinessTests: XCTestCase {
 
     func testEverythingOnHasNoWarnings() {
         XCTAssertTrue(allGood.warnings.isEmpty)
-        XCTAssertEqual(allGood.rows.map(\.id),
-                       ["notifications", "sound", "timeSensitive", "delivery", "locationAlways", "locationPrecise", "watching"])
+        XCTAssertEqual(
+            allGood.rows.map(\.id),
+            ["notifications", "sound", "timeSensitive", "delivery", "locationAlways", "locationPrecise", "watching"])
         XCTAssertTrue(allGood.rows.allSatisfy { $0.detail == nil && $0.fix == .none })
     }
 

@@ -37,38 +37,54 @@ struct AlertReadiness: Equatable {
 
         if notificationsAllowed {
             rows.append(Row(id: "notifications", isOK: true, title: "Notifications are allowed"))
-            rows.append(soundOn
-                ? Row(id: "sound", isOK: true, title: "Sound is on")
-                : Row(id: "sound", isOK: false, title: "Sound is off",
-                      detail: "The alert would arrive silently.", fix: .notificationSettings))
-            rows.append(timeSensitiveOn
-                ? Row(id: "timeSensitive", isOK: true, title: "Time Sensitive is allowed")
-                : Row(id: "timeSensitive", isOK: false, title: "Time Sensitive is off",
-                      detail: "A Focus could hold the alert back.", fix: .notificationSettings))
-            rows.append(showsOnLockScreen && showsBanners
-                ? Row(id: "delivery", isOK: true, title: "Shows on the Lock Screen and as a banner")
-                : Row(id: "delivery", isOK: false, title: "Lock Screen or banners are off",
-                      detail: "You might not see the alert when it arrives.", fix: .notificationSettings))
+            rows.append(
+                soundOn
+                    ? Row(id: "sound", isOK: true, title: "Sound is on")
+                    : Row(
+                        id: "sound", isOK: false, title: "Sound is off",
+                        detail: "The alert would arrive silently.", fix: .notificationSettings))
+            rows.append(
+                timeSensitiveOn
+                    ? Row(id: "timeSensitive", isOK: true, title: "Time Sensitive is allowed")
+                    : Row(
+                        id: "timeSensitive", isOK: false, title: "Time Sensitive is off",
+                        detail: "A Focus could hold the alert back.", fix: .notificationSettings))
+            rows.append(
+                showsOnLockScreen && showsBanners
+                    ? Row(id: "delivery", isOK: true, title: "Shows on the Lock Screen and as a banner")
+                    : Row(
+                        id: "delivery", isOK: false, title: "Lock Screen or banners are off",
+                        detail: "You might not see the alert when it arrives.", fix: .notificationSettings))
         } else if notificationsUndecided {
-            rows.append(Row(id: "notifications", isOK: false, title: "Notifications are not allowed yet",
-                            detail: "Arrivato asks when you start the test."))
+            rows.append(
+                Row(
+                    id: "notifications", isOK: false, title: "Notifications are not allowed yet",
+                    detail: "Arrivato asks when you start the test."))
         } else {
-            rows.append(Row(id: "notifications", isOK: false, title: "Notifications are off",
-                            detail: "Without them Arrivato cannot alert you.", fix: .notificationSettings))
+            rows.append(
+                Row(
+                    id: "notifications", isOK: false, title: "Notifications are off",
+                    detail: "Without them Arrivato cannot alert you.", fix: .notificationSettings))
         }
 
-        rows.append(locationAlways
-            ? Row(id: "locationAlways", isOK: true, title: "Location is set to Always")
-            : Row(id: "locationAlways", isOK: false, title: "Location is not set to Always",
-                  detail: "Arrivato can only notice your stop with the app closed if it is.", fix: .appSettings))
-        rows.append(locationPrecise
-            ? Row(id: "locationPrecise", isOK: true, title: "Precise Location is on")
-            : Row(id: "locationPrecise", isOK: false, title: "Precise Location is off",
-                  detail: "The alert could come too early or too late.", fix: .appSettings))
-        rows.append(canWatchStops
-            ? Row(id: "watching", isOK: true, title: "This device can watch stops")
-            : Row(id: "watching", isOK: false, title: "This device cannot watch stops",
-                  detail: "The iOS Simulator cannot notice arriving at a stop. Real alerts need an iPhone."))
+        rows.append(
+            locationAlways
+                ? Row(id: "locationAlways", isOK: true, title: "Location is set to Always")
+                : Row(
+                    id: "locationAlways", isOK: false, title: "Location is not set to Always",
+                    detail: "Arrivato can only notice your stop with the app closed if it is.", fix: .appSettings))
+        rows.append(
+            locationPrecise
+                ? Row(id: "locationPrecise", isOK: true, title: "Precise Location is on")
+                : Row(
+                    id: "locationPrecise", isOK: false, title: "Precise Location is off",
+                    detail: "The alert could come too early or too late.", fix: .appSettings))
+        rows.append(
+            canWatchStops
+                ? Row(id: "watching", isOK: true, title: "This device can watch stops")
+                : Row(
+                    id: "watching", isOK: false, title: "This device cannot watch stops",
+                    detail: "The iOS Simulator cannot notice arriving at a stop. Real alerts need an iPhone."))
         return rows
     }
 

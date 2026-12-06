@@ -2,10 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import Foundation
 import CoreLocation
-import SwiftData
+import Foundation
 import Observation
+import SwiftData
 
 /// Watches saved stops with Core Location geofences (CLMonitor, iOS 17+) and
 /// starts a ride alert on arrival. No server, no network.
@@ -22,7 +22,7 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     private let rides: RideTracker
     private let manager = CLLocationManager()
     private var monitor: CLMonitor?
-    private var session: AnyObject? // CLServiceSession on iOS 18+
+    private var session: AnyObject?  // CLServiceSession on iOS 18+
 
     init(container: ModelContainer, rides: RideTracker) {
         self.container = container

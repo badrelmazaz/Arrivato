@@ -61,16 +61,21 @@ struct AlertDemoView: View {
         Section {
             Text("Near your stop you get two alerts:")
             Label("A heads-up when your stop is coming up.", systemImage: "bell")
-            Label("“Get off now”, a loud alert that repeats until you tap Got it.",
-                  systemImage: "bell.and.waves.left.and.right.fill")
+            Label(
+                "“Get off now”, a loud alert that repeats until you tap Got it.",
+                systemImage: "bell.and.waves.left.and.right.fill")
         } footer: {
-            Text("The test waits \(Int(AlertDemo.countdown)) seconds, sends the heads-up, and \(Int(AlertDemo.urgentGap)) seconds later “Get off now”, which repeats \(AlertDemo.repeats) times.")
+            Text(
+                "The test waits \(Int(AlertDemo.countdown)) seconds, sends the heads-up, and \(Int(AlertDemo.urgentGap)) seconds later “Get off now”, which repeats \(AlertDemo.repeats) times."
+            )
         }
 
         Section {
-            Label("Lock your phone or go to the Home Screen right after you start, to see it as you would on a ride.",
-                  systemImage: "lock.iphone")
-                .font(.headline)
+            Label(
+                "Lock your phone or go to the Home Screen right after you start, to see it as you would on a ride.",
+                systemImage: "lock.iphone"
+            )
+            .font(.headline)
             Button(action: start) {
                 Text("Start the test")
                     .font(.title3.bold())
@@ -88,7 +93,8 @@ struct AlertDemoView: View {
         } header: {
             Text("Is this phone ready?")
         } footer: {
-            Text("The silent switch mutes the alert sound. Vibration and Apple Watch still work. Arrivato cannot see how the switch is set.")
+            Text(
+                "The silent switch mutes the alert sound. Vibration and Apple Watch still work. Arrivato cannot see how the switch is set.")
         }
     }
 

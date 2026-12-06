@@ -2,8 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import SwiftUI
 import MapKit
+import SwiftUI
 
 /// Find a stop or station by name. Suggestions appear while typing; pressing
 /// Return runs a full search. Used to start a new stop and to pick a different
