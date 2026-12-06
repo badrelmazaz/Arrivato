@@ -195,23 +195,30 @@ private struct StepsView: View {
     /// 0 before the heads-up, 1 after it, 2 during "get off now", 3 when done.
     let current: Int
 
-    private let titles = ["Heads-up", "Get off now", "Done"]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private let titles: [LocalizedStringResource] = ["Heads-up", "Get off now", "Done"]
 
     var body: some View {
-        HStack(alignment: .top) {
+        // Side by side, or one under the other when the text is very large.
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .top))
+        layout {
             ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
                 let reached = current > index
-                VStack(spacing: 4) {
+                let step = isStacked ? AnyLayout(HStackLayout(alignment: .firstTextBaseline)) : AnyLayout(VStackLayout())
+                step {
                     Image(systemName: reached ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(reached ? Color.green : Color.secondary)
                     Text(title)
-                        .font(.caption)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(reached ? Color.primary : Color.secondary)
+                        .font(isStacked ? .body : .footnote)
+                        .multilineTextAlignment(isStacked ? .leading : .center)
+                        .foregroundStyle(reached ? .primary : .secondary)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .center)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(title): \(reached ? "done" : "not yet")")
+                .accessibilityLabel(Text(title))
+                .accessibilityValue(reached ? "Done" : "Not yet")
             }
         }
     }
@@ -221,29 +228,45 @@ private struct CountdownRing: View {
     let until: Date
     let total: TimeInterval
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Grows with the number inside it.
+    @ScaledMetric(relativeTo: .largeTitle) private var diameter = 150.0
+
     var body: some View {
+        // At the largest text sizes the caption no longer fits inside the ring.
+        let captionIsOutside = dynamicTypeSize.isAccessibilitySize
         TimelineView(.periodic(from: .now, by: 0.1)) { context in
             let left = max(0, until.timeIntervalSince(context.date))
             let seconds = Int(left.rounded(.up))
-            ZStack {
-                Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 10)
-                Circle()
-                    .trim(from: 0, to: left / total)
-                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                VStack(spacing: 0) {
+            VStack {
+                if captionIsOutside {
                     Text("Heads-up in")
-                        .font(.caption)
+                        .font(.headline)
                         .foregroundStyle(.secondary)
-                    Text("\(seconds)")
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                        .monospacedDigit()
                 }
+                ZStack {
+                    Circle().stroke(.fill.secondary, lineWidth: 10)
+                    Circle()
+                        .trim(from: 0, to: left / total)
+                        .stroke(.tint, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: 0) {
+                        if !captionIsOutside {
+                            Text("Heads-up in")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Text("\(seconds)")
+                            .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                            .monospacedDigit()
+                    }
+                }
+                .frame(width: diameter, height: diameter)
             }
-            .frame(width: 150, height: 150)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Heads-up in")
             .accessibilityValue("\(seconds) seconds")
+            .accessibilityAddTraits(.updatesFrequently)
         }
     }
 }
@@ -252,22 +275,34 @@ private struct ReadinessRow: View {
     let row: AlertReadiness.Row
     let open: (AlertReadiness.Fix) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        // The Settings button moves under the text when the text is very large.
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout =
+            isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        layout {
             Image(systemName: row.isOK ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(row.isOK ? Color.green : Color.orange)
                 .accessibilityLabel(row.isOK ? "OK" : "Warning")
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading) {
                 Text(row.title)
                 if let detail = row.detail {
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if row.fix != .none {
-                Spacer()
                 Button("Settings") { open(row.fix) }
                     .buttonStyle(.bordered)
             }
         }
+        // One stop for VoiceOver: the state, why it matters, and the way to fix it.
+        .accessibilityElement(children: .combine)
     }
 }
