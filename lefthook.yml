@@ -1,4 +1,4 @@
-# Git hooks, run by lefthook. Install once with `just setup`.
+# Git hooks, run by lefthook. Install once with `mise run setup`.
 # They are quick checks on what is being committed; CI runs the full set.
 # To skip them for one commit: LEFTHOOK=0 git commit ...
 
@@ -12,7 +12,7 @@ pre-commit:
     - name: swift-format
       glob: "*.swift"
       run: xcrun swift-format lint --strict --configuration .swift-format {staged_files}
-      fail_text: "Formatting differs. Run `just format` and stage the result."
+      fail_text: "Formatting differs. Run `mise run format` and stage the result."
 
     - name: actionlint
       glob: ".github/workflows/*.{yml,yaml}"

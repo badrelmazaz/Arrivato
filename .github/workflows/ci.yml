@@ -65,7 +65,9 @@ jobs:
               "") ;;
               .github/workflows/*) workflows=true; code=true ;;
               .github/dependabot.yml | .github/actionlint.yaml) workflows=true ;;
-              *.md | docs/* | LICENSE | .github/* | scripts/* | justfile | lefthook.yml | mise.* | .editorconfig | .gitattributes | .gitignore) ;;
+              # The lint tasks and the versions of their tools live here.
+              mise.toml | mise.lock) workflows=true ;;
+              *.md | docs/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | .editorconfig | .gitattributes | .gitignore) ;;
               *) code=true ;;
             esac
           done <<< "$files"
@@ -187,7 +189,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      # Installs the versions in mise.toml, verified against mise.lock.
+      # Installs the versions in mise.toml, from the addresses and with the
+      # checksums in mise.lock. The steps below run the same mise tasks a
+      # developer runs.
       - name: Install the pinned tools
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
@@ -195,7 +199,7 @@ jobs:
           cache: true
 
       - name: Scan the history for secrets
-        run: betterleaks git . --no-banner --redact
+        run: mise run secrets
 
       - name: Check for accidental copies such as "file 2.swift"
         run: |
@@ -217,14 +221,15 @@ jobs:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
         run: scripts/check-commits.sh "$REPOSITORY" "$PULL_REQUEST"
 
+      - name: Check the shell scripts
+        run: mise run lint:scripts
+
       - name: Lint the workflows
         if: needs.changes.outputs.workflows == 'true'
         env:
           # Lets zizmor look up the pinned actions.
           GH_TOKEN: ${{ github.token }}
-        run: |
-          actionlint -color
-          zizmor --no-progress .
+        run: mise run lint:workflows
 
   # The one check the branch rules require. It always reports, also when the
   # jobs above were skipped, so a skipped job never leaves a pull request stuck.

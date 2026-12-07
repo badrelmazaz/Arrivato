@@ -12,15 +12,15 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 
 | Task | Command |
 | --- | --- |
-| Install tools and git hooks | `mise install`, then `mise exec -- just setup` |
-| Build | `just build` |
-| Unit tests | `just test` |
-| Lint (format, project file, workflows) | `just lint` |
-| Format Swift sources | `just format` |
-| Scan history for secrets | `just scan-secrets` |
-| The CI checks that run on a Mac | `just ci` |
+| Install tools and git hooks | `mise run setup` |
+| Build | `mise run build` |
+| Unit tests | `mise run test` (one class: `mise run test ArrivatoTests/ArrivalDeciderTests`) |
+| Lint (format, project file, scripts, workflows) | `mise run lint` |
+| Format Swift sources | `mise run format` |
+| Scan history for secrets | `mise run secrets` |
+| The CI checks that run on a Mac | `mise run ci` |
 
-Without `just`: the commands are in the `justfile` and are plain `xcodebuild` and `xcrun` calls.
+`mise tasks` lists them all. The tasks are defined in `mise.toml` and are plain `xcodebuild` and `xcrun` calls. Needs mise 2026.12 or newer.
 
 ## Layout
 
