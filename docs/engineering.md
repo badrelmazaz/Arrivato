@@ -80,6 +80,14 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - **In place:** the mise tool cache, through `jdx/mise-action`.
 - **Not adopted:** caching Xcode build output. The whole macOS job takes about 1 min 45 s, of which compiling this small app is a fraction; restoring and saving a cache costs a similar amount, and cached DerivedData on hosted runners is known to be unreliable. Revisit when the job passes five minutes or the first Swift package is added.
 
+## Instructions for coding agents: AGENTS.md only
+
+- **Chosen:** one file, `AGENTS.md`, which is the convention several coding agents share.
+- **Replaced:** a `CLAUDE.md` whose only content was `@AGENTS.md`, an import. It was needed while Claude Code read only `CLAUDE.md`. Since version 2.1.277 Claude Code reads `AGENTS.md` itself when the folder and its parents have no `CLAUDE.md`, and its documentation says to remove a `CLAUDE.md` that holds nothing else ([How Claude remembers your project](https://code.claude.com/docs/en/memory)).
+- A `CLAUDE.md` of any kind would switch that off: when both exist, Claude Code reads `CLAUDE.md` only, unless the user changes a setting on their own machine.
+- No `.agents/` folder: Claude Code does not read one, and nothing here needs it. Skills, if any are added, go in `.claude/skills/`.
+- With an older Claude Code the file is not loaded and nothing says so. `/memory` lists the instruction files a session has loaded.
+
 ## Not adopted, and why
 
 | Tool | Reason |

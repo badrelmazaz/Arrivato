@@ -2,6 +2,8 @@
 
 Guidance for coding agents and new contributors. Human-facing detail is in [CONTRIBUTING.md](CONTRIBUTING.md); tool choices are explained in [docs/engineering.md](docs/engineering.md).
 
+This file is the only instruction file in the repository. Agents that follow the AGENTS.md convention read it as it is; Claude Code reads it from version 2.1.277. Do not add a `CLAUDE.md` next to it: Claude Code would then read that file instead of this one.
+
 ## What this is
 
 A SwiftUI iOS app that reminds you to get off at your stop. No account, no server, no tracking: everything stays on the phone. iOS 17 minimum, Swift 5 language mode, Xcode 27.2.
