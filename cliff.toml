@@ -24,7 +24,7 @@ body = """
 ### {{ group | striptags | trim }}
 
 {% for commit in commits -%}
-- {% if commit.breaking %}💥 **Breaking:** {% endif %}{% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }}
+- {% if commit.breaking and group is not containing("Breaking") %}💥 **Breaking:** {% endif %}{% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }}
 {% endfor -%}
 {% endfor -%}
 """
@@ -47,14 +47,16 @@ commit_preprocessors = [
 ]
 commit_parsers = [
   { message = "^chore\\(release\\)", skip = true },
-  { message = "^feat", group = "<!-- 0 -->✨ New" },
-  { message = "^(Add|Initial) ", group = "<!-- 0 -->✨ New" },
-  { message = "^fix", group = "<!-- 1 -->🐛 Fixed" },
-  { message = "^perf", group = "<!-- 2 -->⚡️ Faster" },
-  { message = "^revert", group = "<!-- 3 -->⏪️ Reverted" },
+  # A breaking change is always listed, whatever its type.
+  { message = "^[a-z]+(\\([^)]*\\))?!:", group = "<!-- 0 -->💥 Breaking" },
+  { message = "^feat", group = "<!-- 1 -->✨ New" },
+  { message = "^(Add|Initial) ", group = "<!-- 1 -->✨ New" },
+  { message = "^fix", group = "<!-- 2 -->🐛 Fixed" },
+  { message = "^perf", group = "<!-- 3 -->⚡️ Faster" },
+  { message = "^revert", group = "<!-- 4 -->⏪️ Reverted" },
   # Work on the project itself, of no interest to someone using the app.
   { message = "^(docs|chore|ci|build|test|style|refactor)", skip = true },
-  { message = ".*", group = "<!-- 4 -->Other" },
+  { message = ".*", group = "<!-- 5 -->Other" },
 ]
 
 [bump]

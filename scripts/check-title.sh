@@ -21,8 +21,7 @@ title=${1:?"usage: check-title.sh [--emoji-optional] <title>"}
 types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
 
 fail() {
-  echo "Not accepted: $title" >&2
-  echo "$1" >&2
+  printf '%s\n' "Not accepted: $title" "$1" >&2
   cat >&2 <<'HELP'
 
 Write it as:  type(scope): emoji description     (the scope is optional)

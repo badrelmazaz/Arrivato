@@ -69,8 +69,9 @@ Run the unit tests in Xcode with Product > Test, or from Terminal:
 - Every pull request that changes code is built and unit-tested on GitHub
   Actions (`.github/workflows/ci.yml`); every pull request is scanned for
   secrets.
-- Releases are tags named `vX.Y.Z` with a generated [changelog](CHANGELOG.md);
-  [docs/releasing.md](docs/releasing.md) describes how one is made.
+- Releases are tags named `vX.Y.Z` with a generated changelog (`CHANGELOG.md`,
+  from the first release on); [docs/releasing.md](docs/releasing.md) describes
+  how one is made.
 
 - `mise run setup` installs the pinned tools and the git hooks; `mise tasks`
   lists the tasks (`build`, `test`, `lint`, `format`, `secrets`, `ci`).

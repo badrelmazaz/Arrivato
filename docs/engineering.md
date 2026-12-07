@@ -66,7 +66,7 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - **Considered:** release-please 17, which opens the release pull request by itself. It does not fit here: Actions may not create pull requests in this repository, a pull request opened with the workflow token waits for a click before its checks run, and its JSON updater cannot read the Xcode project file, which has trailing commas. Making it fit would mean loosening those settings or storing a long-lived token.
 - **Considered:** GitHub's generated release notes (`.github/release.yml`, removed). They group by label, which is one more thing to set on every pull request, and they do not produce a changelog file or a version.
 - **Titles:** Conventional Commits decides sections and versions, so tools keep working; the gitmoji after the colon is for readers. gitmoji's own convention puts the emoji first, which Conventional Commits tools would not parse. `scripts/check-title.sh` is a few lines of shell instead of commitlint, which would bring Node into a project that has none.
-- **The changelog** uses the headings "New", "Fixed", "Faster" and "Reverted" rather than Keep a Changelog's "Added", "Changed", "Fixed": close to it, but not the same list.
+- **The changelog** uses the headings "Breaking", "New", "Fixed", "Faster" and "Reverted" rather than Keep a Changelog's "Added", "Changed", "Fixed": close to it, but not the same list.
 - Not tested yet, because no release has been made: the "Release" workflow on GitHub. Its script was run end to end against a throwaway repository.
 
 ## Workflow checks: actionlint and zizmor

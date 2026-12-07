@@ -57,7 +57,7 @@ Until then the same rules are kept locally: a pre-push hook refuses pushes to `m
 | Description and topics | Set | Applied |
 | Homepage | None yet | Not applicable until there is a website or App Store page |
 | Labels for Dependabot | Created | Applied |
-| Immutable releases: a published release, its tag and its files cannot be changed | Switched on by the settings tool | Applied with this change |
+| Immutable releases: the tag and the files of a published release cannot be changed | In the settings tool; run `mise run settings:apply` once this is merged | To apply |
 | Wiki, Projects, Discussions | Off | Applied |
 | **Access** | | |
 | Collaborators | Only the owner | Applied |

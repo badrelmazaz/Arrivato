@@ -34,7 +34,7 @@ commit-msg:
     # The same rule as for pull request titles. Merge commits are left alone.
     - name: message
       run: |
-        subject=$(head -n 1 {1})
+        subject=$(head -n 1 "{1}")
         case "$subject" in
           "Merge "* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
         esac
