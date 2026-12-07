@@ -115,12 +115,15 @@ struct Notifier {
         if !older.isEmpty { center.removeDelivered(older) }
     }
 
-    /// Removes the delivered notifications of every ride but one, or of all
-    /// rides. Notifications that are not about a ride are left alone.
+    /// Removes delivered ride notifications that are out of date, and leaves
+    /// other notifications alone. Kept: the ride given, and any ride that
+    /// still has alerts scheduled. That is a ride iOS carried on with after
+    /// it restarted the app, so its alert on screen is still the live one.
     @MainActor func removeDeliveredRides(except stopID: UUID?) async {
-        let keep = stopID.map(Self.thread)
+        var keep = await center.pendingThreads()
+        if let stopID { keep.insert(Self.thread(stopID)) }
         let stale = await center.delivered()
-            .filter { $0.category == Self.rideCategory && $0.thread != keep }
+            .filter { $0.category == Self.rideCategory && !keep.contains($0.thread) }
             .map(\.identifier)
         if !stale.isEmpty { center.removeDelivered(stale) }
     }

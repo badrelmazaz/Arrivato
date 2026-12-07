@@ -31,10 +31,14 @@ struct PermissionFlow: Equatable {
         return [.notifications, .locationAlways]
     }
 
-    /// The location permission changed or was read again.
+    /// The location permission changed or was read again. After a refusal
+    /// nothing more is asked: a second prompt right then would likely be
+    /// refused too, and iOS asks about notifications only once. The next
+    /// "Continue" asks.
     mutating func locationChanged(to status: CLAuthorizationStatus) -> [Ask] {
         guard notificationsWaiting, status != .notDetermined else { return [] }
         notificationsWaiting = false
-        return [.notifications]
+        let allowed = status == .authorizedWhenInUse || status == .authorizedAlways
+        return allowed ? [.notifications] : []
     }
 }

@@ -80,6 +80,8 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     var lastKnownLocation: CLLocation? { manager.location }
 
     /// Re-reads the permission, e.g. after the user changed it in Settings.
+    /// When the first location prompt was just answered with a yes, this is
+    /// also where the notification prompt follows.
     func refreshAuthorization() {
         authorization = manager.authorizationStatus
         updateSession()

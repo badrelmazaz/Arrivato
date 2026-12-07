@@ -16,15 +16,22 @@ struct PermissionFlowTests {
     }
 
     @Test(
-        "Notifications are asked for once the location prompt is answered",
-        arguments: [
-            CLAuthorizationStatus.authorizedWhenInUse, .authorizedAlways, .denied, .restricted
-        ])
+        "Notifications are asked for once location is allowed",
+        arguments: [CLAuthorizationStatus.authorizedWhenInUse, .authorizedAlways])
     func afterTheLocationAnswer(answer: CLAuthorizationStatus) {
         var flow = PermissionFlow()
         _ = flow.continueTapped(location: .notDetermined)
         #expect(flow.locationChanged(to: answer) == [.notifications])
         #expect(!flow.notificationsWaiting)
+    }
+
+    @Test("After a refusal nothing more is asked until the next tap", arguments: [CLAuthorizationStatus.denied, .restricted])
+    func afterARefusal(answer: CLAuthorizationStatus) {
+        var flow = PermissionFlow()
+        _ = flow.continueTapped(location: .notDetermined)
+        #expect(flow.locationChanged(to: answer).isEmpty)
+        #expect(!flow.notificationsWaiting)
+        #expect(flow.continueTapped(location: answer) == [.notifications, .locationAlways])
     }
 
     @Test("While the location prompt is still up, nothing else is asked")

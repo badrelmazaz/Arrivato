@@ -5,6 +5,7 @@
 import CoreLocation
 import Foundation
 import Testing
+import UIKit
 import UserNotifications
 
 @testable import Arrivato
@@ -101,8 +102,9 @@ struct RideTrackerTests {
 
         await world.advance(by: 1)
         #expect(rides.ride?.phase == .urgent)
-        // The system delivered the scheduled alert; it is not sounded twice.
-        #expect(center.deliveredIDs == [headsUpID, alertID(0)])
+        // The system delivered the scheduled alert; it is not sounded twice,
+        // and it takes the heads-up's place on screen.
+        #expect(center.deliveredIDs == [alertID(0)])
         #expect(center.pending.count == ArrivalDecider.maxRepeats)
         #expect(abs((center.pendingDelays[alertID(1)] ?? 0) - 19.5) < 0.01)
     }
@@ -219,7 +221,7 @@ struct RideTrackerTests {
     func tidiesWhileUrgent() async {
         rides.start(for: stop)
         await world.advance(by: 38)
-        await world.advance(by: 45, tidy: true)
+        await world.advance(by: 45)
         #expect(center.deliveredIDs == [alertID(2)])
     }
 
@@ -244,7 +246,8 @@ struct RideTrackerTests {
         await world.advance(by: 60)
 
         #expect(rides.ride?.phase == .urgent)
-        #expect(center.deliveredIDs == [headsUpID, alertID(0), alertID(1)])
+        // Three went out meanwhile; only the newest is left on screen.
+        #expect(center.deliveredIDs == [alertID(1)])
         // The remaining repeats continue the same 20 s rhythm.
         #expect(abs((center.pendingDelays[alertID(2)] ?? 0) - 17.5) < 0.01)
         #expect(center.pendingDelays[alertID(0)] == nil)
@@ -266,9 +269,10 @@ struct RideTrackerTests {
         // Everything delivered while iOS had the app suspended.
         world.clock.advance(by: 180)
         center.deliverDue()
-        #expect(center.deliveredIDs.count == ArrivalDecider.maxRepeats + 2)
+        // The first alert, which was on screen, and the eight repeats.
+        #expect(center.deliveredIDs.count == ArrivalDecider.maxRepeats + 1)
 
-        await rides.tick(tidy: false)
+        await rides.tick()
         await rides.tidying?.value
         #expect(rides.ride == nil)
         #expect(center.deliveredIDs == [alertID(ArrivalDecider.maxRepeats)])
@@ -283,11 +287,13 @@ struct RideTrackerTests {
         center.deliverDue()
         world.sendFix(20, from: stop)
         world.clock.advance(by: 20)
+        center.deliverDue()
         world.sendFix(260, from: stop)
 
         await rides.tidying?.value
         #expect(rides.ride == nil)
-        #expect(center.deliveredIDs == [alertID(2)])
+        // Alerts went out at 20, 40, 60 and 80 s; the ride ended at 85 s.
+        #expect(center.deliveredIDs == [alertID(3)])
     }
 
     @Test("A test that runs to its end leaves nothing behind")
@@ -322,12 +328,49 @@ struct RideTrackerTests {
         Notifier(center: center).postHeadsUp(stopID: earlier.id, name: earlier.name, distance: nil, now: world.clock.now)
         rides.start(for: stop)
         await world.advance(by: 38)
-        #expect(center.deliveredIDs.count == 3)
+        // The other stop's heads-up and this ride's first alert.
+        #expect(center.deliveredIDs.count == 2)
 
         await rides.tidyDelivered()
         #expect(rides.ride?.phase == .urgent)
         #expect(center.deliveredIDs == [alertID(0)])
         #expect(center.pending.count == ArrivalDecider.maxRepeats)
+    }
+
+    @Test("A ride that ends before 'get off now' takes its heads-up with it")
+    func endWithoutAlertRemovesTheHeadsUp() async {
+        rides.start(for: stop)
+        #expect(center.deliveredIDs == [headsUpID])
+        // Left the circle again without ever getting close.
+        world.clock.advance(by: 31)
+        rides.exitedRegion(stopID: stop.id)
+
+        await rides.tidying?.value
+        #expect(rides.ride == nil)
+        #expect(center.deliveredIDs.isEmpty)
+    }
+
+    @Test("After iOS restarted the app mid-ride, opening it keeps the alert that is still repeating")
+    func openingTheAppKeepsARideThatIsStillAlerting() async {
+        // No ride in memory, but its alerts are still scheduled with the system.
+        let notifier = Notifier(center: center)
+        notifier.scheduleAlerts(stopID: stop.id, name: stop.name, firstAt: world.clock.now, repeats: 3, now: world.clock.now)
+        let finished = TestStops.tram("Finished")
+        notifier.postHeadsUp(stopID: finished.id, name: finished.name, distance: nil, now: world.clock.now)
+        #expect(center.deliveredIDs.count == 2)
+
+        await rides.tidyDelivered()
+        #expect(center.deliveredIDs == [alertID(0)])
+        #expect(center.pending.count == 3)
+    }
+
+    @Test("The app coming to the front is what triggers the clean-up")
+    func comingToTheFrontTidies() async {
+        Notifier(center: center).postHeadsUp(stopID: stop.id, name: stop.name, distance: nil, now: world.clock.now)
+        world.events.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+
+        await rides.tidying?.value
+        #expect(center.deliveredIDs.isEmpty)
     }
 
     // MARK: Try the alert

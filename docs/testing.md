@@ -10,8 +10,8 @@ What is tested, how, and what is not. Numbers measured on 7 December 2026 with X
 
 | Layer | Tests | What they prove |
 | --- | --- | --- |
-| Unit | 41 | Alert decisions, schedules, demo timing, readiness rows, transport kinds and their name guessing, how a search result becomes a stop |
-| Integration | 63 | Stops saved to and read from a SwiftData store in memory; every notification the app schedules, replaces and removes; a whole ride with positions and time fed by hand, including snooze, passing the stop, a late wake-up after iOS suspended the app, the demo, and the buttons on the notification; saved stops turned into watched circles (20-circle limit, removal, updates) and circle events turned into rides (schedule, ten-minute cooldown) |
+| Unit | 48 | Alert decisions, schedules, demo timing, readiness rows, transport kinds and their name guessing, how a search result becomes a stop |
+| Integration | 71 | Stops saved to and read from a SwiftData store in memory; every notification the app schedules, replaces and removes; a whole ride with positions and time fed by hand, including snooze, passing the stop, a late wake-up after iOS suspended the app, the demo, and the buttons on the notification; saved stops turned into watched circles (20-circle limit, removal, updates) and circle events turned into rides (schedule, ten-minute cooldown) |
 | UI | 6 | The app driven in the simulator: empty state, adding a stop from search, a search with no match, renaming, deleting, opening "Try the alert" |
 
 Line coverage of the app is 36.8 % (1,197 of 3,251 lines). By area:
