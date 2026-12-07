@@ -4,7 +4,7 @@
     scripts/coverage-summary.py TestResults.xcresult
 
 The total, then one row per source file, least covered first. Used by CI for
-the job summary and by `just coverage`.
+the job summary and by `mise run coverage`.
 """
 
 import json

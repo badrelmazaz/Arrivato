@@ -1,13 +1,116 @@
-# Tool versions for local development and CI. `mise install` (or `just setup`)
-# installs exactly these; mise.lock records their checksums.
+# Tools and tasks for local development and CI.
+#
+#   mise install     installs the tools below at exactly these versions
+#   mise tasks       lists the tasks
+#   mise run <task>  runs one, for example `mise run test`
+#
+# mise.lock records where each tool is downloaded from and its checksum.
 # Xcode is not managed here: see .xcode-version.
+
+min_version = "2026.12.0"
 
 [tools]
 actionlint = "1.7.12"
-"github:betterleaks/betterleaks" = "1.10.1"
-just = "1.59.0"
+betterleaks = "1.10.1"
 lefthook = "2.3.1"
+# Checks the shell scripts, and the shell inside the workflows through actionlint.
+shellcheck = "0.11.0"
 zizmor = "1.33.1"
 
 [settings]
+# mise.lock is kept up to date. CI installs with --locked, which refuses
+# anything the lockfile does not list. That is not switched on here for
+# everyone: it would also lock out the tools in a contributor's own global
+# mise configuration while they are in this folder.
 lockfile = true
+
+[vars]
+project = "Arrivato.xcodeproj"
+scheme = "Arrivato"
+derived = "DerivedData"
+swift_sources = "Arrivato ArrivatoTests ArrivatoUITests"
+
+[tasks.setup]
+description = "Install the pinned tools and the git hooks"
+run = ["mise install", "mise exec -- lefthook install"]
+
+[tasks.build]
+description = "Build the app for the simulator"
+usage = 'flag "-s --simulator <name>" help="Simulator to build for" default="iPhone 18 Pro" env="ARRIVATO_SIMULATOR"'
+run = """
+xcodebuild build -project {{vars.project}} -scheme {{vars.scheme}} \
+    -destination "platform=iOS Simulator,name=${usage_simulator?}" \
+    -derivedDataPath {{vars.derived}} CODE_SIGNING_ALLOWED=NO
+"""
+
+[tasks.test]
+description = "Run the unit and integration tests (random order, with coverage), or only the ones named"
+timeout = "20m"
+usage = '''
+flag "-s --simulator <name>" help="Simulator to test on" default="iPhone 18 Pro" env="ARRIVATO_SIMULATOR"
+arg "[only]" help="A test target, class or test, such as ArrivatoTests/ArrivalDeciderTests"
+'''
+run = """
+rm -rf {{vars.derived}}/TestResults.xcresult
+xcodebuild test -project {{vars.project}} -scheme {{vars.scheme}} -testPlan Arrivato \
+    -destination "platform=iOS Simulator,name=${usage_simulator?}" \
+    -derivedDataPath {{vars.derived}} -resultBundlePath {{vars.derived}}/TestResults.xcresult \
+    CODE_SIGNING_ALLOWED=NO \
+    ${usage_only:+-only-testing:"$usage_only"}
+"""
+
+[tasks.coverage]
+description = "Show the line coverage of the last `mise run test`"
+run = "scripts/coverage-summary.py {{vars.derived}}/TestResults.xcresult"
+
+[tasks."test:ui"]
+description = "Run the UI tests. They drive the app in the simulator and take a few minutes"
+timeout = "30m"
+usage = 'flag "-s --simulator <name>" help="Simulator to test on" default="iPhone 18 Pro" env="ARRIVATO_SIMULATOR"'
+run = """
+xcodebuild test -project {{vars.project}} -scheme {{vars.scheme}} -testPlan ArrivatoUI \
+    -destination "platform=iOS Simulator,name=${usage_simulator?}" \
+    -derivedDataPath {{vars.derived}} -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+"""
+
+[tasks.format]
+description = "Format the Swift sources in place"
+run = "xcrun swift-format format --in-place --recursive --configuration .swift-format {{vars.swift_sources}}"
+
+[tasks.lint]
+description = "Check formatting, the project file, the scripts and the workflows"
+depends = ["lint:swift", "lint:project", "lint:scripts", "lint:workflows"]
+
+[tasks."lint:scripts"]
+description = "Check the shell scripts"
+run = "shellcheck scripts/*.sh"
+
+[tasks."lint:swift"]
+description = "Check that the Swift sources are formatted"
+run = "xcrun swift-format lint --strict --recursive --configuration .swift-format {{vars.swift_sources}}"
+
+[tasks."lint:project"]
+description = "Check that the Xcode project file is in canonical form"
+run = "xcrun xcprojformatter {{vars.project}} | diff - {{vars.project}}/project.xcproj"
+
+[tasks."lint:workflows"]
+description = "Lint the GitHub Actions workflows"
+# zizmor also checks the pinned actions online when GH_TOKEN is set, as in CI.
+run = ["actionlint -color", "zizmor --no-progress ."]
+
+[tasks.secrets]
+description = "Scan the whole git history for secrets"
+run = "betterleaks git . --no-banner --redact"
+
+[tasks.ci]
+description = "The CI checks that can run on this Mac"
+depends = ["lint", "secrets", "test", "test:ui"]
+
+[tasks."settings:check"]
+description = "Report which GitHub repository settings differ from the intended ones"
+run = "scripts/github-settings.py --check"
+
+[tasks."settings:apply"]
+description = "Apply the intended GitHub repository settings (needs owner rights)"
+confirm = "Change the settings of the GitHub repository?"
+run = "scripts/github-settings.py --apply"

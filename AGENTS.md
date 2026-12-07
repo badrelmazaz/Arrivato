@@ -2,6 +2,8 @@
 
 Guidance for coding agents and new contributors. Human-facing detail is in [CONTRIBUTING.md](CONTRIBUTING.md); tool choices are explained in [docs/engineering.md](docs/engineering.md).
 
+This file is the only instruction file in the repository. Agents that follow the AGENTS.md convention read it as it is; Claude Code reads it from version 2.1.277. Do not add a `CLAUDE.md` next to it: Claude Code would then read that file instead of this one.
+
 ## What this is
 
 A SwiftUI iOS app that reminds you to get off at your stop. No account, no server, no tracking: everything stays on the phone. iOS 17 minimum, Swift 5 language mode, Xcode 27.2.
@@ -10,16 +12,16 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 
 | Task | Command |
 | --- | --- |
-| Install tools and git hooks | `mise install`, then `mise exec -- just setup` |
-| Build | `just build` |
-| Unit and integration tests, with coverage | `just test`, then `just coverage` |
-| UI tests | `just test-ui` |
-| Lint (format, project file, workflows) | `just lint` |
-| Format Swift sources | `just format` |
-| Scan history for secrets | `just scan-secrets` |
-| The CI checks that run on a Mac | `just ci` |
+| Install tools and git hooks | `mise run setup` |
+| Build | `mise run build` |
+| Unit and integration tests, with coverage | `mise run test`, then `mise run coverage` (one class: `mise run test ArrivatoTests/ArrivalDeciderTests`) |
+| UI tests | `mise run test:ui` |
+| Lint (format, project file, scripts, workflows) | `mise run lint` |
+| Format Swift sources | `mise run format` |
+| Scan history for secrets | `mise run secrets` |
+| The CI checks that run on a Mac | `mise run ci` |
 
-Without `just`: the commands are in the `justfile` and are plain `xcodebuild` and `xcrun` calls.
+`mise tasks` lists them all. The tasks are defined in `mise.toml` and are plain `xcodebuild` and `xcrun` calls. Needs mise 2026.12 or newer.
 
 ## Layout
 

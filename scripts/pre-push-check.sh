@@ -21,7 +21,8 @@ allowed='^([0-9]+\+)?[][A-Za-z0-9._-]+@users\.noreply\.github\.com$|^noreply@git
 zero=0000000000000000000000000000000000000000
 failed=0
 
-while read -r local_ref local_sha remote_ref remote_sha; do
+# The fourth field, the remote's commit, is not needed.
+while read -r local_ref local_sha remote_ref _; do
   # Deleting a remote branch pushes no commits.
   [ "$local_sha" = "$zero" ] && continue
 
