@@ -53,7 +53,7 @@ They find controls by what is on screen ("Add stop", "Save"), which is also what
 | `just coverage` | Coverage table of the last `just test` | instant |
 | `just test-ui` | UI tests | about two minutes |
 
-The two sets are separate test plans of the shared `Arrivato` scheme: `Arrivato.xctestplan` and `ArrivatoUI.xctestplan`. In Xcode, pick the plan under Product > Test Plan. CI runs both on every pull request that changes code, prints the coverage table in the job summary, and tries a failed UI test once more.
+The two sets are separate test plans of the shared `Arrivato` scheme: `Arrivato.xctestplan` and `ArrivatoUI.xctestplan`. In Xcode, pick the plan under Product > Test Plan. CI runs the unit and integration tests on every pull request that changes code and prints the coverage table in the job summary. The UI tests run in their own job when a screen, the app's start-up or the UI tests themselves change, and on every code change that reaches `main`; a failed UI test is tried once more. They are kept off other pull requests because GitHub's macOS runners need about twelve minutes for them.
 
 New tests are written with Swift Testing (`@Test`, `#expect`). The 28 older ones are XCTest and run alongside; they are converted when they are next touched. UI tests are XCTest, which XCUITest requires.
 
@@ -68,4 +68,4 @@ New tests are written with Swift Testing (`@Test`, `#expect`). The 28 older ones
 | `AlertReadiness.current`, the system-facing halves of the three protocols | Thin calls into the system with no logic | Covered by use on a device |
 | Distance and time formatting | They follow the device's region, and take no locale parameter | A locale parameter on `DistanceFormat` and `ScheduleFormat` |
 | Screens beyond the six UI paths, Dynamic Type, dark mode | Snapshot tests were considered and left out: they need a third-party package and break on every OS update | Revisit with the design work |
-| Permission prompts | System alerts; the order of the two prompts is decided by logic that is tested with the fix for it | - |
+| Permission prompts | System alerts, which the tests avoid | Manual check on a clean install |

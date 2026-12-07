@@ -17,7 +17,7 @@ def main():
         sys.exit(__doc__)
     report = json.loads(subprocess.run(
         ["xcrun", "xccov", "view", "--report", "--json", sys.argv[1]],
-        check=True, capture_output=True, text=True).stdout)
+        check=True, stdout=subprocess.PIPE, text=True).stdout)
     app = next((t for t in report["targets"] if t["name"].endswith(".app")), None)
     if app is None:
         sys.exit("No app target in the coverage report. Was coverage switched on?")

@@ -55,8 +55,10 @@ and its state; `just settings-check` reports it live.
 - **Detect changes** sorts the changed files, so a change to the documentation
   does not start the macOS job.
 - **Build and test** (macOS, Xcode 27.2) checks the project file and the
-  formatting, builds, runs the unit, integration and UI tests, reports code
+  formatting, builds, runs the unit and integration tests, reports code
   coverage in the job summary and fails on Swift warnings.
+- **UI tests** (macOS) drives the app in the simulator. It runs when a screen
+  or the UI tests change, and on `main`.
 - **Repository checks** (Linux) scans the full history for secrets, checks
   that the pull request's commits are signed and carry no private email, and
   runs actionlint and zizmor when a workflow changes.
