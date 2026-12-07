@@ -13,7 +13,7 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 | Install tools and git hooks | `mise run setup` |
 | Build | `mise run build` |
 | Unit tests | `mise run test` (one class: `mise run test ArrivatoTests/ArrivalDeciderTests`) |
-| Lint (format, project file, workflows) | `mise run lint` |
+| Lint (format, project file, scripts, workflows) | `mise run lint` |
 | Format Swift sources | `mise run format` |
 | Scan history for secrets | `mise run secrets` |
 | The CI checks that run on a Mac | `mise run ci` |

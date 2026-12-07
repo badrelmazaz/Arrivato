@@ -13,12 +13,16 @@ min_version = "2026.12.0"
 actionlint = "1.7.12"
 betterleaks = "1.10.1"
 lefthook = "2.3.1"
+# Checks the shell scripts, and the shell inside the workflows through actionlint.
+shellcheck = "0.11.0"
 zizmor = "1.33.1"
 
 [settings]
+# mise.lock is kept up to date. CI installs with --locked, which refuses
+# anything the lockfile does not list. That is not switched on here for
+# everyone: it would also lock out the tools in a contributor's own global
+# mise configuration while they are in this folder.
 lockfile = true
-# Install only what mise.lock lists, from the address it lists.
-locked = true
 
 [vars]
 project = "Arrivato.xcodeproj"
@@ -28,7 +32,7 @@ swift_sources = "Arrivato ArrivatoTests"
 
 [tasks.setup]
 description = "Install the pinned tools and the git hooks"
-run = ["mise install", "lefthook install"]
+run = ["mise install", "mise exec -- lefthook install"]
 
 [tasks.build]
 description = "Build the app for the simulator"
@@ -58,13 +62,15 @@ description = "Format the Swift sources in place"
 run = "xcrun swift-format format --in-place --recursive --configuration .swift-format {{vars.swift_sources}}"
 
 [tasks.lint]
-description = "Check formatting, the project file and the workflows"
-depends = ["lint:swift", "lint:project", "lint:workflows"]
+description = "Check formatting, the project file, the scripts and the workflows"
+depends = ["lint:swift", "lint:project", "lint:scripts", "lint:workflows"]
+
+[tasks."lint:scripts"]
+description = "Check the shell scripts"
+run = "shellcheck scripts/*.sh"
 
 [tasks."lint:swift"]
 description = "Check that the Swift sources are formatted"
-sources = ["Arrivato/**/*.swift", "ArrivatoTests/**/*.swift", ".swift-format", ".xcode-version"]
-outputs = { auto = true }
 run = "xcrun swift-format lint --strict --recursive --configuration .swift-format {{vars.swift_sources}}"
 
 [tasks."lint:project"]
@@ -73,10 +79,8 @@ run = "xcrun xcprojformatter {{vars.project}} | diff - {{vars.project}}/project.
 
 [tasks."lint:workflows"]
 description = "Lint the GitHub Actions workflows"
-sources = [".github/**/*.yml", ".github/**/*.yaml", "mise.toml"]
-outputs = { auto = true }
 # zizmor also checks the pinned actions online when GH_TOKEN is set, as in CI.
-run = ["actionlint", "zizmor --no-progress ."]
+run = ["actionlint -color", "zizmor --no-progress ."]
 
 [tasks.secrets]
 description = "Scan the whole git history for secrets"

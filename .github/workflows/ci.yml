@@ -65,6 +65,8 @@ jobs:
               "") ;;
               .github/workflows/*) workflows=true; code=true ;;
               .github/dependabot.yml | .github/actionlint.yaml) workflows=true ;;
+              # The lint tasks and the versions of their tools live here.
+              mise.toml | mise.lock) workflows=true ;;
               *.md | docs/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | .editorconfig | .gitattributes | .gitignore) ;;
               *) code=true ;;
             esac
@@ -218,6 +220,9 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
         run: scripts/check-commits.sh "$REPOSITORY" "$PULL_REQUEST"
+
+      - name: Check the shell scripts
+        run: mise run lint:scripts
 
       - name: Lint the workflows
         if: needs.changes.outputs.workflows == 'true'

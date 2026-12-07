@@ -13,7 +13,7 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - **Chosen:** `mise` with `mise.toml` and `mise.lock`. One file names the exact version of every command-line tool; the lockfile records download URLs and SHA-256 checksums for macOS arm64 and Linux x64, so a laptop and CI install the same binaries.
 - **Considered:** Homebrew (no version pinning), per-tool downloads with checksums in the workflow (worked, but the versions then lived in two places).
 - Xcode is not managed by mise. `.xcode-version` records it and CI fails if the runner's Xcode differs.
-- After changing a version, refresh the lockfile with `mise lock --platform macos-arm64,linux-x64`. With `locked = true`, an entry that is missing from the lockfile fails the install, here and in CI.
+- After changing a version, refresh the lockfile with `mise lock --platform macos-arm64,linux-x64`. CI installs with `--locked`, so an entry that is missing from the lockfile fails there.
 - Betterleaks is installed from mise's registry (the aqua backend), which verifies each download; it was first installed straight from its GitHub releases because the registry did not have it yet.
 
 ## Secret scanning: Betterleaks
@@ -41,14 +41,12 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 
 | Feature | Where | Why |
 | --- | --- | --- |
-| `depends` | `lint`, `ci` | `lint` runs its three checks in parallel |
-| `sources` with automatic outputs | `lint:swift`, `lint:workflows` | A check whose inputs have not changed since it last passed is skipped |
+| `depends` | `lint`, `ci` | `lint` runs its four checks in parallel |
 | `usage` | `build`, `test` | A typed `--simulator` flag (default "iPhone 18 Pro", or `ARRIVATO_SIMULATOR`) and an optional test to run; `mise run test --help` documents them |
 | `confirm` | `settings:apply` | It changes the GitHub repository |
 | `timeout` | `test` | A hung simulator does not hang the terminal |
 | `[vars]` | all Xcode tasks | Project, scheme and build folder are named once |
 | `min_version` | top of the file | An older mise stops with a clear message instead of misreading the file |
-| `locked = true` | `[settings]` | Tools are only installed from the address and with the checksum in `mise.lock` |
 
 ### mise features left out on purpose
 
@@ -58,12 +56,15 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 | mise's generated git hook | lefthook does more: staged-file globs, parallel jobs, the pre-push guard |
 | Experimental features (`prepare`, task caching, sandboxing, secrets, monorepo tasks, daemons) | Not stable yet; `experimental` stays off |
 | Environment profiles (`MISE_ENV`), shell aliases, tool stubs | Nothing here needs them |
+| `sources`, which skips a task whose input files did not change | The checks take under a second, and the skip can be wrong: a dry run marks a task as done, and it ignores whether zizmor ran online |
+| `locked = true` in the project settings | It applies to the tools of a contributor's own global mise configuration too, which then stop working inside this folder. CI installs with `--locked` instead |
 | Generated task documentation | `mise tasks` is always current; a generated file would need a check to stay in sync |
 
 ## Workflow checks: actionlint and zizmor
 
 - actionlint 1.7.12 catches mistakes in workflow syntax and expressions. zizmor 1.33.1 audits workflows for unsafe patterns (unpinned actions, excessive permissions, script injection).
 - Both run in CI when a workflow changes and in `mise run lint`.
+- ShellCheck 0.11.0 checks the scripts in `scripts/` (`mise run lint:scripts`) and, through actionlint, the shell inside the workflows. It is pinned like the other tools so a laptop reports what CI reports; before, actionlint only found it on GitHub's runner and a style finding surfaced there first.
 - **Considered:** `step-security/harden-runner`. Its free tier covers public repositories only, so it is not used.
 
 ## CI design
