@@ -111,7 +111,7 @@ jobs:
         run: xcrun xcprojformatter Arrivato.xcodeproj | diff - Arrivato.xcodeproj/project.xcproj
 
       - name: Check formatting
-        run: xcrun swift-format lint --strict --recursive --configuration .swift-format Arrivato ArrivatoTests
+        run: xcrun swift-format lint --strict --recursive --configuration .swift-format Arrivato ArrivatoTests ArrivatoUITests
 
       - name: Pick an iPhone simulator
         id: simulator
@@ -139,7 +139,9 @@ jobs:
           xcrun simctl list devices available | grep "$udid"
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
-      - name: Build and run unit tests
+      # The "Arrivato" test plan: unit and integration tests, in random
+      # order, with code coverage.
+      - name: Build and run unit and integration tests
         env:
           SIMULATOR: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -147,11 +149,34 @@ jobs:
           xcodebuild test \
             -project Arrivato.xcodeproj \
             -scheme Arrivato \
+            -testPlan Arrivato \
             -destination "platform=iOS Simulator,id=$SIMULATOR" \
             -derivedDataPath DerivedData \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild.log \
+            | xcbeautify --renderer github-actions
+
+      - name: Report code coverage
+        run: scripts/coverage-summary.py TestResults.xcresult | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The "ArrivatoUI" test plan drives the app in the simulator. A test
+      # that fails is tried once more: the simulator is slow when cold.
+      - name: Run UI tests
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Arrivato.xcodeproj \
+            -scheme Arrivato \
+            -testPlan ArrivatoUI \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath DerivedData \
+            -resultBundlePath UITestResults.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee -a xcodebuild.log \
             | xcbeautify --renderer github-actions
 
       - name: Fail on Swift compiler warnings
@@ -169,6 +194,7 @@ jobs:
           path: |
             xcodebuild.log
             TestResults.xcresult
+            UITestResults.xcresult
           retention-days: 7
 
   # Cheap checks of the repository itself, on Linux.
