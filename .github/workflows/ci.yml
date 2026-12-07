@@ -236,11 +236,20 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Fail if a job failed or was cancelled
+      # Only "success" and "skipped" pass. Anything else fails, also results
+      # this workflow has never seen: a job GitHub gave up on because no
+      # runner took it ends as "abandoned", not as "failure" or "cancelled".
+      - name: Fail unless every job succeeded or was skipped
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Results: $RESULTS"
-          case " $RESULTS " in
-            *" failure "* | *" cancelled "*) exit 1 ;;
-          esac
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *)
+                echo "::error::A job ended as \"$result\"."
+                exit 1
+                ;;
+            esac
+          done
