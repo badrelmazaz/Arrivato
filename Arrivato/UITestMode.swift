@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 #if DEBUG
+    import CoreLocation
     import Foundation
 
     /// Switched on by the UI tests with a launch argument, so they start from
@@ -25,5 +26,14 @@
         static func places(matching query: String) -> [StopCandidate] {
             places.filter { $0.name.localizedCaseInsensitiveContains(query) }
         }
+    }
+
+    /// Watches nothing, so a UI test run never touches the geofences of the
+    /// stops really saved on the device.
+    struct NoRegionWatcher: RegionWatcher {
+        var identifiers: [String] { [] }
+        func add(center: CLLocationCoordinate2D, radius: Double, identifier: String) async {}
+        func remove(_ identifier: String) async {}
+        func events() -> AsyncStream<RegionEvent> { AsyncStream { $0.finish() } }
     }
 #endif
