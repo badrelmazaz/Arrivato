@@ -60,6 +60,15 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 | `locked = true` in the project settings | It applies to the tools of a contributor's own global mise configuration too, which then stop working inside this folder. CI installs with `--locked` instead |
 | Generated task documentation | `mise tasks` is always current; a generated file would need a check to stay in sync |
 
+## Versions, changelog and releases: git-cliff
+
+- **Chosen:** git-cliff 2.14.2. It reads the squashed pull requests on `main`, works out the next version (`--bumped-version`) and writes `CHANGELOG.md`, all from `cliff.toml`. `mise run release` opens a release pull request from the maintainer's machine; merging it makes the "Release" workflow create the tag and the GitHub Release. [releasing.md](releasing.md) describes the flow.
+- **Considered:** release-please 17, which opens the release pull request by itself. It does not fit here: Actions may not create pull requests in this repository, a pull request opened with the workflow token waits for a click before its checks run, and its JSON updater cannot read the Xcode project file, which has trailing commas. Making it fit would mean loosening those settings or storing a long-lived token.
+- **Considered:** GitHub's generated release notes (`.github/release.yml`, removed). They group by label, which is one more thing to set on every pull request, and they do not produce a changelog file or a version.
+- **Titles:** Conventional Commits decides sections and versions, so tools keep working; the gitmoji after the colon is for readers. gitmoji's own convention puts the emoji first, which Conventional Commits tools would not parse. `scripts/check-title.sh` is a few lines of shell instead of commitlint, which would bring Node into a project that has none.
+- **The changelog** uses the headings "New", "Fixed", "Faster" and "Reverted" rather than Keep a Changelog's "Added", "Changed", "Fixed": close to it, but not the same list.
+- Not tested yet, because no release has been made: the "Release" workflow on GitHub. Its script was run end to end against a throwaway repository.
+
 ## Workflow checks: actionlint and zizmor
 
 - actionlint 1.7.12 catches mistakes in workflow syntax and expressions. zizmor 1.33.1 audits workflows for unsafe patterns (unpinned actions, excessive permissions, script injection).

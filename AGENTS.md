@@ -16,6 +16,8 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 | Lint (format, project file, scripts, workflows) | `mise run lint` |
 | Format Swift sources | `mise run format` |
 | Scan history for secrets | `mise run secrets` |
+| Preview the next release | `mise run changelog` |
+| Open the release pull request | `mise run release` (the owner's call) |
 | The CI checks that run on a Mac | `mise run ci` |
 
 `mise tasks` lists them all. The tasks are defined in `mise.toml` and are plain `xcodebuild` and `xcrun` calls. Needs mise 2026.12 or newer.
@@ -33,7 +35,7 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 - **Privacy first.** Nothing may leave the phone unless PRIVACY.md says so. No analytics, accounts, ads or servers.
 - **Pull requests only.** Never push to `main`. Work on a `feat/`, `fix/`, `chore/` or `docs/` branch.
 - **Signed commits** with a GitHub no-reply email. Do not change the signing or email configuration. If signing fails, stop and ask the owner; do not commit unsigned.
-- **Commit at each meaningful checkpoint**, one topic per commit, with a `type: summary` message.
+- **Commit at each meaningful checkpoint**, one topic per commit, with a `type(scope): emoji description` message, for example `fix(alerts): 🐛 stop repeating after Got it`. `scripts/check-title.sh` has the types and the emoji.
 - **No secrets** in the repository, in commit messages or in logs.
 - **No new dependencies** without the owner's agreement. There are currently none.
 - **Research before deciding.** Before adopting a tool or API, check its current documentation and release state, and record the decision in `docs/engineering.md`.
@@ -44,7 +46,7 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 
 Do this for each pull request as soon as it is ready, without being asked:
 
-1. Push the branch and open the pull request with a clear description. The title is a Conventional Commits line (`type: summary`); it becomes the commit on `main`.
+1. Push the branch and open the pull request with a clear description. The title is `type(scope): emoji description`; it becomes the commit on `main` and a line in the changelog, and its type decides the next version.
 2. Review the full diff against `main` independently: correctness, security, tests, documentation, and anything that should not be public (emails, local paths, device identifiers). Post the findings as one comment on the pull request.
 3. Fix what the review found, failing checks and conflicts, with signed commits. Say briefly in a comment what changed.
 4. Stop when CI is green, there are no conflicts and no open findings. Do not approve it. Merge only when the owner asks for that pull request to be merged.

@@ -1,6 +1,6 @@
 ## What changes
 
-<!-- One or two sentences. The pull request title becomes the commit message on main. -->
+<!-- One or two sentences. The pull request title becomes the commit on main and a line in the changelog: type(scope): emoji description. -->
 
 ## Why
 

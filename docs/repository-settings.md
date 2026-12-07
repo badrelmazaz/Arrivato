@@ -56,7 +56,8 @@ Until then the same rules are kept locally: a pre-push hook refuses pushes to `m
 | Code of conduct | None | Skipped: needs a contact address the owner is happy to publish |
 | Description and topics | Set | Applied |
 | Homepage | None yet | Not applicable until there is a website or App Store page |
-| Labels for release notes and Dependabot | Created | Applied |
+| Labels for Dependabot | Created | Applied |
+| Immutable releases: a published release, its tag and its files cannot be changed | Switched on by the settings tool | Applied with this change |
 | Wiki, Projects, Discussions | Off | Applied |
 | **Access** | | |
 | Collaborators | Only the owner | Applied |
