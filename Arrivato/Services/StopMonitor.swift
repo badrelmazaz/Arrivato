@@ -24,6 +24,7 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     private let makeWatcher: () async -> any RegionWatcher
     private var watcher: (any RegionWatcher)?
     private var session: AnyObject?  // CLServiceSession on iOS 18+
+    @ObservationIgnored private var permissions = PermissionFlow()
 
     /// - Parameter makeWatcher: creates the geofence watcher on `start`.
     ///   Core Location by default; tests pass a stand-in.
@@ -47,17 +48,25 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
         Task { await listen(watcher) }
     }
 
-    /// Called by the "Continue" button. The first tap asks for "While Using";
-    /// once that is granted, the next tap asks to upgrade to "Always", which iOS
-    /// requires for geofences to fire while the app is closed. The user's answer
-    /// arrives in `locationManagerDidChangeAuthorization`.
+    /// Called by the "Continue" button. The first tap asks for "While Using"
+    /// and, once that prompt is answered, for notifications. The next tap asks
+    /// to upgrade to "Always", which iOS requires for geofences to fire while
+    /// the app is closed. `PermissionFlow` decides; the user's answer arrives
+    /// in `locationManagerDidChangeAuthorization`.
     func requestPermissions() async {
-        if manager.authorizationStatus == .notDetermined {
-            manager.requestWhenInUseAuthorization()
-        } else {
-            manager.requestAlwaysAuthorization()
+        await ask(permissions.continueTapped(location: manager.authorizationStatus))
+    }
+
+    /// Shows the system prompts one after the other.
+    private func ask(_ asks: [PermissionFlow.Ask]) async {
+        for ask in asks {
+            switch ask {
+            case .locationWhenInUse: manager.requestWhenInUseAuthorization()
+            case .locationAlways: manager.requestAlwaysAuthorization()
+            // Returns once the user has answered, or at once if they already had.
+            case .notifications: _ = await Notifier.requestAuthorization()
+            }
         }
-        _ = await Notifier.requestAuthorization()
     }
 
     /// False where geofences are unsupported, e.g. in the iOS Simulator. Stops
@@ -74,6 +83,8 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     func refreshAuthorization() {
         authorization = manager.authorizationStatus
         updateSession()
+        let next = permissions.locationChanged(to: authorization)
+        if !next.isEmpty { Task { await ask(next) } }
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
