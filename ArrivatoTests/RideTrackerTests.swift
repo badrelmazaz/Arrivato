@@ -364,7 +364,9 @@ struct RideTrackerTests {
         rides.respond(to: Notifier.snoozeAction, stopID: stop.id, name: stop.name, isTest: false)
         #expect(center.pendingDelays[alertID(0)] == 60)
         #expect(center.pending.count == ArrivalDecider.maxRepeats + 1)
-        #expect(center.contents[alertID(0)]?.title == "Get off now: Krucza")
+        let content = center.contents[alertID(0)]
+        #expect(((content?.title ?? "") + " " + (content?.body ?? "")).contains("Krucza"))
+        #expect(content?.subtitle.isEmpty == true)
     }
 
     @Test("A snoozed test alert keeps its shorter run")

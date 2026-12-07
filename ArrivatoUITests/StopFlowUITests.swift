@@ -24,10 +24,25 @@ final class StopFlowUITests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: 20), "\(what) did not appear", file: file, line: line)
     }
 
+    /// "Add stop" may be offered in more than one place; any of them will do.
+    private var addStopButton: XCUIElement { app.buttons["Add stop"].firstMatch }
+
+    /// A text input found by its label or placeholder, whichever kind of
+    /// field the screen uses for it.
+    private func field(_ name: String) -> XCUIElement {
+        let named = NSPredicate(format: "label == %@ OR placeholderValue == %@", name, name)
+        for query in [app.textFields, app.searchFields, app.textViews] {
+            let match = query.matching(named).firstMatch
+            if match.exists { return match }
+        }
+        // Not on screen yet: wait on the kind it is today.
+        return app.textFields.matching(named).firstMatch
+    }
+
     /// Adds the stubbed station through search and returns to the list.
     private func addCentralStation() {
-        app.buttons["Add stop"].tap()
-        let search = app.textFields["Search for a stop or station"]
+        addStopButton.tap()
+        let search = field("Search for a stop or station")
         assertAppears(search, "The search field")
         search.tap()
         search.typeText("Central")
@@ -36,7 +51,7 @@ final class StopFlowUITests: XCTestCase {
         assertAppears(result, "The search result")
         result.tap()
 
-        let name = app.textFields["Name"]
+        let name = field("Name")
         assertAppears(name, "The stop editor")
         XCTAssertEqual(name.value as? String, "Test Central Station")
         app.buttons["Save"].tap()
@@ -48,7 +63,7 @@ final class StopFlowUITests: XCTestCase {
 
     func testStartsEmptyAndOffersTheNextSteps() {
         assertAppears(app.staticTexts["No stops yet"], "The empty state")
-        XCTAssertTrue(app.buttons["Add stop"].exists)
+        XCTAssertTrue(addStopButton.exists)
         XCTAssertTrue(app.buttons["Try the alert"].exists)
     }
 
@@ -61,8 +76,8 @@ final class StopFlowUITests: XCTestCase {
     }
 
     func testSearchWithNoMatchSaysSoAndStillOffersTheMap() {
-        app.buttons["Add stop"].tap()
-        let search = app.textFields["Search for a stop or station"]
+        addStopButton.tap()
+        let search = field("Search for a stop or station")
         assertAppears(search, "The search field")
         search.tap()
         search.typeText("Nowhere")
@@ -76,7 +91,7 @@ final class StopFlowUITests: XCTestCase {
         addCentralStation()
         app.staticTexts["Test Central Station"].tap()
 
-        let name = app.textFields["Name"]
+        let name = field("Name")
         assertAppears(name, "The stop editor")
         // The end of the field, so the text is appended wherever the middle falls.
         name.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
