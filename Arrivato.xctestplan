@@ -1,0 +1,34 @@
+{
+  "configurations" : [
+    {
+      "id" : "6F0C1B1E-8C0B-4B0E-9A57-2E5E0D2A7A01",
+      "name" : "Unit and integration tests",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : {
+      "targets" : [
+        {
+          "containerPath" : "container:Arrivato.xcodeproj",
+          "identifier" : "AD31AF6830C4BF1E0002EFF5",
+          "name" : "Arrivato"
+        }
+      ]
+    },
+    "testExecutionOrdering" : "random",
+    "testTimeoutsEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Arrivato.xcodeproj",
+        "identifier" : "AD19174330C4D5DA0085B34C",
+        "name" : "ArrivatoTests"
+      }
+    }
+  ],
+  "version" : 1
+}
