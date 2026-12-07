@@ -69,12 +69,14 @@ struct RideTrackerTests {
     func approaching() {
         rides.start(for: stop)
         world.clock.advance(by: 5)
-        world.sendFix(280, from: stop, speed: 4)
+        // Slower than a tram usually is: the first guess (37.5 s) is too early.
+        world.sendFix(280, from: stop, speed: 2)
 
         #expect(rides.ride?.phase == .comingUp)
         #expect(abs((rides.ride?.distance ?? 0) - 280) < 1)
-        // 130 m to the 150 m mark at 4 m/s: about 32.5 s from now.
-        #expect(abs((center.pendingDelays[alertID(0)] ?? 0) - 32.5) < 0.5)
+        // 130 m to the 150 m mark at 2 m/s: about 65 s from now, not 32.5.
+        #expect(abs((center.pendingDelays[alertID(0)] ?? 0) - 65) < 0.5)
+        #expect(abs((center.pendingDelays[alertID(1)] ?? 0) - 85) < 0.5)
     }
 
     @Test("Close enough for the speed: 'get off now' starts with all its repeats")

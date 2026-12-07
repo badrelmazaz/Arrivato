@@ -20,7 +20,8 @@ final class StopFlowUITests: XCTestCase {
     }
 
     private func assertAppears(_ element: XCUIElement, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(what) did not appear", file: file, line: line)
+        // Generous: GitHub's runners are several times slower than a Mac.
+        XCTAssertTrue(element.waitForExistence(timeout: 20), "\(what) did not appear", file: file, line: line)
     }
 
     /// Adds the stubbed station through search and returns to the list.
@@ -77,7 +78,8 @@ final class StopFlowUITests: XCTestCase {
 
         let name = app.textFields["Name"]
         assertAppears(name, "The stop editor")
-        name.tap()
+        // The end of the field, so the text is appended wherever the middle falls.
+        name.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         name.typeText(" North")
         app.buttons["Save"].tap()
 
@@ -100,7 +102,9 @@ final class StopFlowUITests: XCTestCase {
     func testTryTheAlertExplainsTheTestBeforeStartingIt() {
         app.buttons["Try the alert"].tap()
         assertAppears(app.buttons["Start the test"], "The test's start button")
-        XCTAssertTrue(app.staticTexts["Is this phone ready?"].exists)
+        let checklist = app.staticTexts["Is this phone ready?"]
+        if !checklist.waitForExistence(timeout: 2) { app.swipeUp() }
+        assertAppears(checklist, "The readiness checklist")
 
         app.buttons["Close"].tap()
         assertAppears(app.staticTexts["No stops yet"], "The stop list")

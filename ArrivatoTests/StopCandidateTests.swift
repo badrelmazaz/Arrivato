@@ -37,10 +37,15 @@ struct StopCandidateTests {
         #expect(StopCandidate(item("Metro Cafe", category: nil)).kind == nil)
     }
 
-    @Test("The address line is never a repeat of the name")
-    func subtitleDiffersFromName() {
-        let candidate = StopCandidate(item("Centrum", category: .publicTransport))
-        #expect(candidate.subtitle != candidate.name)
+    @Test("An address line that only repeats the name is left out")
+    func subtitleRepeatingTheName() throws {
+        let place = item("Centrum", category: .publicTransport)
+        // Whatever Maps gives as the address line of this place.
+        let address = try #require(place.placemark.title)
+        #expect(StopCandidate(place).subtitle == address)
+
+        place.name = address
+        #expect(StopCandidate(place).subtitle.isEmpty)
     }
 
     @Test("An empty start for placing the pin by hand has no position")
