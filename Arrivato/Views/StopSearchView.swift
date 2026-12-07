@@ -65,8 +65,8 @@ struct StopSearchView: View {
             content
         }
         // Pinned above the keyboard, so it is in reach however long the results are.
-        .pinnedBottomBar {
-            if let onChooseOnMap, pinsChooseOnMap {
+        .pinnedBottomBar(isShown: onChooseOnMap != nil && pinsChooseOnMap) {
+            if let onChooseOnMap {
                 Button(action: onChooseOnMap) {
                     Label("Choose on the map", systemImage: "mappin.and.ellipse")
                         .frame(maxWidth: .infinity)
