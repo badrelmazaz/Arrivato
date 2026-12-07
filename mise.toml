@@ -92,6 +92,15 @@ run = "betterleaks git . --no-banner --redact"
 description = "The CI checks that can run on this Mac"
 depends = ["lint", "secrets", "test"]
 
+[tasks.changelog]
+description = "Show what the next release would be: its version and its notes"
+run = "scripts/release.sh --dry-run"
+
+[tasks.release]
+description = "Open the release pull request: next version, Xcode project, CHANGELOG.md"
+confirm = "Create the release branch and open the release pull request?"
+run = "scripts/release.sh"
+
 [tasks."settings:check"]
 description = "Report which GitHub repository settings differ from the intended ones"
 run = "scripts/github-settings.py --check"

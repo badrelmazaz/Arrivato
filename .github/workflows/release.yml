@@ -1,0 +1,44 @@
+name: Release
+
+# Publishes a release when a release pull request is merged: the commit
+# "chore(release): 🔖 vX.Y.Z" gets the tag vX.Y.Z and a GitHub Release with
+# that version's part of the changelog. `mise run release` opens such a pull
+# request; see docs/releasing.md.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# One release at a time, and never cancel one half-way.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish release
+    if: "startsWith(github.event.head_commit.message, 'chore(release): 🔖 v')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      # To create the tag and the release. Nothing else in this repository's
+      # workflows may write.
+      contents: write
+    steps:
+      - name: Check out the full history and the tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install the pinned tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.4
+          cache: true
+
+      - name: Create the tag and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publish-release.sh

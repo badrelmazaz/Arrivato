@@ -67,7 +67,7 @@ jobs:
               .github/dependabot.yml | .github/actionlint.yaml) workflows=true ;;
               # The lint tasks and the versions of their tools live here.
               mise.toml | mise.lock) workflows=true ;;
-              *.md | docs/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | .editorconfig | .gitattributes | .gitignore) ;;
+              *.md | docs/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | cliff.toml | .editorconfig | .gitattributes | .gitignore) ;;
               *) code=true ;;
             esac
           done <<< "$files"
