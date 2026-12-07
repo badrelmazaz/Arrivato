@@ -12,7 +12,8 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 | --- | --- |
 | Install tools and git hooks | `mise install`, then `mise exec -- just setup` |
 | Build | `just build` |
-| Unit tests | `just test` |
+| Unit and integration tests, with coverage | `just test`, then `just coverage` |
+| UI tests | `just test-ui` |
 | Lint (format, project file, workflows) | `just lint` |
 | Format Swift sources | `just format` |
 | Scan history for secrets | `just scan-secrets` |
@@ -23,9 +24,11 @@ Without `just`: the commands are in the `justfile` and are plain `xcodebuild` an
 ## Layout
 
 - `Arrivato/Models/`: `Stop` (SwiftData), `TransportKind`, and pure logic with no system dependencies: `ArrivalDecider` (when to alert), `AlertDemo` (demo timing), `AlertReadiness` (settings checklist).
-- `Arrivato/Services/`: `StopMonitor` (geofences via `CLMonitor`), `RideTracker` (one active ride: location, alerts), `Notifier` (local notifications), `StopSearch` (MapKit search).
+- `Arrivato/Services/`: `StopMonitor` (geofences), `RideTracker` (one active ride: location, alerts), `Notifier` (local notifications), `StopSearch` (MapKit search). The first three reach the system through `RegionWatcher`, `LocationFeed` and `NotificationClient`, so tests can stand in for it.
 - `Arrivato/Views/`: SwiftUI screens.
-- `ArrivatoTests/`: unit tests for the pure logic.
+- `ArrivatoTests/`: unit and integration tests. Services are tested through stand-ins for notifications, location, geofences and the clock (`Support/TestDoubles.swift`). New tests use Swift Testing.
+- `ArrivatoUITests/`: a few UI tests that drive the app in the simulator. `Arrivato/UITestMode.swift` gives them an empty store and a fixed search answer.
+- What is and is not tested: [docs/testing.md](docs/testing.md).
 - The Xcode project uses synchronized folders: a file added under `Arrivato/` or `ArrivatoTests/` joins its target automatically. Do not hand-edit `project.xcproj`; use `xcrun xcodeproj` and run `xcrun xcprojformatter --update Arrivato.xcodeproj`.
 
 ## Rules
@@ -37,7 +40,7 @@ Without `just`: the commands are in the `justfile` and are plain `xcodebuild` an
 - **No secrets** in the repository, in commit messages or in logs.
 - **No new dependencies** without the owner's agreement. There are currently none.
 - **Research before deciding.** Before adopting a tool or API, check its current documentation and release state, and record the decision in `docs/engineering.md`.
-- Put pure logic in `Models/` and cover it with unit tests. Keep SwiftUI views thin.
+- Put pure logic in `Models/` and cover it with unit tests. Keep SwiftUI views thin. A change to a service comes with a test that drives it through the stand-ins.
 - Never put the repository inside an iCloud-synced folder; iCloud creates conflict copies ("name 2.swift") that end up in the build.
 
 ## Every pull request
