@@ -71,9 +71,8 @@ Run the unit tests in Xcode with Product > Test, or from Terminal:
   secrets.
 - Releases are signed tags named `vX.Y.Z`.
 
-- `mise install` installs the pinned tools and `mise exec -- just setup` the
-  git hooks; `just` lists the
-  tasks (`build`, `test`, `lint`, `format`, `scan-secrets`, `ci`).
+- `mise run setup` installs the pinned tools and the git hooks; `mise tasks`
+  lists the tasks (`build`, `test`, `lint`, `format`, `secrets`, `ci`).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the details and
 [SECURITY.md](SECURITY.md) for reporting security problems. Tool choices are
