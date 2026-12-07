@@ -115,6 +115,16 @@ struct Notifier {
         if !older.isEmpty { center.removeDelivered(older) }
     }
 
+    /// Removes the delivered notifications of every ride but one, or of all
+    /// rides. Notifications that are not about a ride are left alone.
+    @MainActor func removeDeliveredRides(except stopID: UUID?) async {
+        let keep = stopID.map(Self.thread)
+        let stale = await center.delivered()
+            .filter { $0.category == Self.rideCategory && $0.thread != keep }
+            .map(\.identifier)
+        if !stale.isEmpty { center.removeDelivered(stale) }
+    }
+
     /// Nil delivers at once. Time triggers must be in the future.
     private static func trigger(for date: Date, now: Date) -> UNNotificationTrigger? {
         let delay = date.timeIntervalSince(now)

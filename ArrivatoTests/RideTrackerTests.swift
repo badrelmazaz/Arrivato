@@ -5,6 +5,7 @@
 import CoreLocation
 import Foundation
 import Testing
+import UserNotifications
 
 @testable import Arrivato
 
@@ -254,6 +255,79 @@ struct RideTrackerTests {
         rides.start(for: stop)
         await world.advance(by: 600)
         #expect(rides.ride == nil)
+    }
+
+    // MARK: Out-of-date notifications
+
+    @Test("When a ride ends by itself, only its newest alert stays on screen")
+    func endLeavesOnlyTheNewestAlert() async {
+        rides.start(for: stop)
+        await world.advance(by: 38)
+        // Everything delivered while iOS had the app suspended.
+        world.clock.advance(by: 180)
+        center.deliverDue()
+        #expect(center.deliveredIDs.count == ArrivalDecider.maxRepeats + 2)
+
+        await rides.tick(tidy: false)
+        await rides.tidying?.value
+        #expect(rides.ride == nil)
+        #expect(center.deliveredIDs == [alertID(ArrivalDecider.maxRepeats)])
+    }
+
+    @Test("Passing the stop also tidies up to the newest alert")
+    func passingLeavesOnlyTheNewestAlert() async {
+        rides.start(for: stop)
+        world.clock.advance(by: 20)
+        world.sendFix(100, from: stop)
+        world.clock.advance(by: 45)
+        center.deliverDue()
+        world.sendFix(20, from: stop)
+        world.clock.advance(by: 20)
+        world.sendFix(260, from: stop)
+
+        await rides.tidying?.value
+        #expect(rides.ride == nil)
+        #expect(center.deliveredIDs == [alertID(2)])
+    }
+
+    @Test("A test that runs to its end leaves nothing behind")
+    func demoLeavesNothing() async throws {
+        rides.startDemo(name: "Krucza", kind: .tram)
+        await world.advance(by: 10)
+        await world.advance(by: 10)
+        await world.advance(by: 60)
+        await rides.tidying?.value
+        #expect(rides.ride == nil)
+        #expect(center.deliveredIDs.isEmpty)
+    }
+
+    @Test("Opening the app with no ride in progress clears old ride alerts, and nothing else")
+    func openingTheAppClearsOldAlerts() async {
+        // Left on screen by a ride that ended while the app was closed.
+        let notifier = Notifier(center: center)
+        notifier.postHeadsUp(stopID: stop.id, name: stop.name, distance: nil, now: world.clock.now)
+        notifier.scheduleAlerts(stopID: stop.id, name: stop.name, firstAt: world.clock.now, repeats: 0, now: world.clock.now)
+        let other = UNMutableNotificationContent()
+        other.categoryIdentifier = "something-else"
+        center.add(UNNotificationRequest(identifier: "unrelated", content: other, trigger: nil))
+        #expect(center.deliveredIDs.count == 3)
+
+        await rides.tidyDelivered()
+        #expect(center.deliveredIDs == ["unrelated"])
+    }
+
+    @Test("Opening the app during a ride keeps that ride's newest alert and clears other stops'")
+    func openingTheAppDuringARide() async {
+        let earlier = TestStops.tram("Earlier")
+        Notifier(center: center).postHeadsUp(stopID: earlier.id, name: earlier.name, distance: nil, now: world.clock.now)
+        rides.start(for: stop)
+        await world.advance(by: 38)
+        #expect(center.deliveredIDs.count == 3)
+
+        await rides.tidyDelivered()
+        #expect(rides.ride?.phase == .urgent)
+        #expect(center.deliveredIDs == [alertID(0)])
+        #expect(center.pending.count == ArrivalDecider.maxRepeats)
     }
 
     // MARK: Try the alert
