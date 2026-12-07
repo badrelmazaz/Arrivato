@@ -199,6 +199,10 @@ class Run:
         self.setting("private vulnerability reporting",
                      lambda: api("GET", f"repos/{self.repo}/private-vulnerability-reporting").get("enabled"), True,
                      lambda: api("PUT", f"repos/{self.repo}/private-vulnerability-reporting"))
+        # A published release, its tag and its files can then no longer be changed.
+        self.setting("immutable releases",
+                     lambda: api("GET", f"repos/{self.repo}/immutable-releases").get("enabled"), True,
+                     lambda: api("PUT", f"repos/{self.repo}/immutable-releases"))
         self.setting("code scanning (CodeQL default setup)",
                      lambda: api("GET", f"repos/{self.repo}/code-scanning/default-setup").get("state"), "configured",
                      lambda: api("PATCH", f"repos/{self.repo}/code-scanning/default-setup", {"state": "configured"}))
