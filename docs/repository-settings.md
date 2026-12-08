@@ -55,7 +55,7 @@ A pre-push git hook still refuses pushes to `main`, unsigned commits and commits
 | Description and topics | Set | Applied |
 | Homepage | None yet | Not applicable until there is a website or App Store page |
 | Labels for Dependabot | Created | Applied |
-| Immutable releases: the tag and the files of a published release cannot be changed | In the settings tool; run `mise run settings:apply` once this is merged | To apply |
+| Immutable releases: the tag and the files of a published release cannot be changed | On | Applied |
 | Wiki, Projects, Discussions | Off | Applied |
 | **Access** | | |
 | Collaborators | Only the owner | Applied |
