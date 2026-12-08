@@ -33,7 +33,7 @@ Write it as:  type(scope): emoji description     (the scope is optional)
   style     🎨  formatting only     💄  how a screen looks
   refactor  ♻️  same behaviour, better code    🔥  code removed
   test      ✅  tests
-  build ci  👷  build and CI
+  build ci  👷  build and CI    📦️  packages and compiled files
   chore     🔧  tooling and settings    ⬆️  dependencies    🔖  a release
   revert    ⏪️  undo an earlier change
   any type  💥  with "!" before the colon, for a breaking change
@@ -51,7 +51,7 @@ rest=${title#*: }
 case "$rest" in
   # Each emoji with and without its invisible "show as emoji" mark.
   "✨ "* | "🐛 "* | "♿️ "* | "♿ "* | "🔒️ "* | "🔒 "* | "⚡️ "* | "⚡ "* | "📝 "* | "🎨 "* | "💄 "* | \
-    "♻️ "* | "♻ "* | "🔥 "* | "✅ "* | "👷 "* | "🔧 "* | "⬆️ "* | "⬆ "* | "🔖 "* | "⏪️ "* | "⏪ "* | "💥 "*) ;;
+    "♻️ "* | "♻ "* | "🔥 "* | "✅ "* | "👷 "* | "📦️ "* | "📦 "* | "🔧 "* | "⬆️ "* | "⬆ "* | "🔖 "* | "⏪️ "* | "⏪ "* | "💥 "*) ;;
   *)
     [ "$emoji_required" -eq 0 ] || fail "After the colon comes one of the emoji below, then a space."
     ;;
