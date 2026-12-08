@@ -17,6 +17,7 @@
       "children": [
         { "path": "<PRODUCTS>/Arrivato.app", "id": "AD31AF6930C4BF1E0002EFF5", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/ArrivatoTests.xctest", "id": "AD19174430C4D5DA0085B34C", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/ArrivatoUITests.xctest", "id": "AD6BCB1030C62E76004F9F00", "type": "wrapper.cfbundle", "index": false },
       ],
     }, {
       "kind": "folder",
@@ -34,6 +35,7 @@
       ],
     },
     { "kind": "folder", "path": "ArrivatoTests", "target-membership": [ "ArrivatoTests" ] },
+    { "kind": "folder", "path": "ArrivatoUITests", "target-membership": [ "ArrivatoUITests" ] },
   ],
   "targets": [
     {
@@ -89,6 +91,27 @@
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "TARGETED_DEVICE_FAMILY": "1",
         "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/Arrivato.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Arrivato",
+      },
+    }, {
+      "name": "ArrivatoUITests",
+      "id": "AD6BCB0F30C62E76004F9F00",
+      "product": "Products/ArrivatoUITests.xctest",
+      "product-type": "bundle.ui-testing",
+      "dependencies": [
+        "Arrivato",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+      ],
+      "build-settings": {
+        "CURRENT_PROJECT_VERSION": "1",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "MARKETING_VERSION": "0.1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "org.arrivato.ArrivatoUITests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "TARGETED_DEVICE_FAMILY": "1",
+        "TEST_TARGET_NAME": "Arrivato",
       },
     },
   ],

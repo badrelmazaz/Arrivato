@@ -1,0 +1,25 @@
+{
+  "configurations" : [
+    {
+      "id" : "B3A9D0C4-51D7-4E0B-8F6C-7C1D9E4F2B02",
+      "name" : "UI tests",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : false,
+    "testTimeoutsEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Arrivato.xcodeproj",
+        "identifier" : "AD6BCB0F30C62E76004F9F00",
+        "name" : "ArrivatoUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

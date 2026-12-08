@@ -7,8 +7,8 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Watches saved stops with Core Location geofences (CLMonitor, iOS 17+) and
-/// starts a ride alert on arrival. No server, no network.
+/// Watches saved stops with Core Location geofences and starts a ride alert
+/// on arrival. No server, no network.
 ///
 /// iOS limits an app to 20 monitored regions, so only the first 20 enabled
 /// stops are registered.
@@ -21,24 +21,30 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     private let container: ModelContainer
     private let rides: RideTracker
     private let manager = CLLocationManager()
-    private var monitor: CLMonitor?
+    private let makeWatcher: () async -> any RegionWatcher
+    private var watcher: (any RegionWatcher)?
     private var session: AnyObject?  // CLServiceSession on iOS 18+
 
-    init(container: ModelContainer, rides: RideTracker) {
+    /// - Parameter makeWatcher: creates the geofence watcher on `start`.
+    ///   Core Location by default; tests pass a stand-in.
+    init(
+        container: ModelContainer, rides: RideTracker,
+        makeWatcher: @escaping () async -> any RegionWatcher = { await SystemRegionWatcher() }
+    ) {
         self.container = container
         self.rides = rides
+        self.makeWatcher = makeWatcher
         self.authorization = manager.authorizationStatus
         super.init()
         manager.delegate = self
     }
 
     func start() async {
-        // CLMonitor rejects names with punctuation ("Monitor name is not valid").
-        let monitor = await CLMonitor("ArrivatoStops")
-        self.monitor = monitor
+        let watcher = await makeWatcher()
+        self.watcher = watcher
         updateSession()
         await sync()
-        Task { await listen(monitor) }
+        Task { await listen(watcher) }
     }
 
     /// Called by the "Continue" button. The first tap asks for "While Using";
@@ -87,36 +93,30 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
 
     /// Makes the registered geofences match the saved, enabled stops.
     func sync() async {
-        guard let monitor else { return }
+        guard let watcher else { return }
         let context = container.mainContext
         let stops = (try? context.fetch(FetchDescriptor<Stop>(sortBy: [SortDescriptor(\.name)]))) ?? []
         let wanted = stops.filter(\.isEnabled).prefix(Self.maxRegions)
         let wantedIDs = Set(wanted.map { $0.id.uuidString })
 
-        for id in await monitor.identifiers where !wantedIDs.contains(id) {
-            await monitor.remove(id)
+        for id in await watcher.identifiers where !wantedIDs.contains(id) {
+            await watcher.remove(id)
         }
         for stop in wanted {
-            let condition = CLMonitor.CircularGeographicCondition(center: stop.coordinate, radius: stop.radius)
-            // Adding with an existing identifier replaces its condition.
-            await monitor.add(condition, identifier: stop.id.uuidString, assuming: .unsatisfied)
+            // Adding with an existing identifier replaces its circle.
+            await watcher.add(center: stop.coordinate, radius: stop.radius, identifier: stop.id.uuidString)
         }
     }
 
-    private func listen(_ monitor: CLMonitor) async {
-        do {
-            for try await event in await monitor.events {
-                switch event.state {
-                case .satisfied:
-                    handleArrival(identifier: event.identifier, at: event.date)
-                case .unsatisfied:
-                    if let stopID = UUID(uuidString: event.identifier) { rides.exitedRegion(stopID: stopID) }
-                default:
-                    break
-                }
+    /// Acts on entries and exits until the watcher stops reporting.
+    func listen(_ watcher: any RegionWatcher) async {
+        for await event in watcher.events() {
+            switch event.change {
+            case .entered:
+                handleArrival(identifier: event.identifier, at: event.date)
+            case .exited:
+                if let stopID = UUID(uuidString: event.identifier) { rides.exitedRegion(stopID: stopID) }
             }
-        } catch {
-            print("CLMonitor stopped: \(error)")
         }
     }
 

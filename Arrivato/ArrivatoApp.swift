@@ -13,7 +13,7 @@ struct ArrivatoApp: App {
     @State private var rides: RideTracker
 
     init() {
-        let container = try! ModelContainer(for: Stop.self)
+        let container = Self.makeContainer()
         self.container = container
         // The delegate must be in place before launch finishes, so that a tap
         // on "Got it" in a notification reaches the app even when iOS starts
@@ -22,11 +22,30 @@ struct ArrivatoApp: App {
         UNUserNotificationCenter.current().delegate = rides
         Notifier.registerCategory()
         _rides = State(initialValue: rides)
-        let monitor = StopMonitor(container: container, rides: rides)
+        let monitor = Self.makeMonitor(container: container, rides: rides)
         _monitor = State(initialValue: monitor)
         // Start listening as early as possible: when iOS relaunches the app in
         // the background for a geofence event, this is the code that receives it.
         Task { await monitor.start() }
+    }
+
+    private static func makeContainer() -> ModelContainer {
+        #if DEBUG
+            // UI tests start empty and leave the saved stops alone.
+            if UITestMode.isOn {
+                return try! ModelContainer(for: Stop.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+            }
+        #endif
+        return try! ModelContainer(for: Stop.self)
+    }
+
+    private static func makeMonitor(container: ModelContainer, rides: RideTracker) -> StopMonitor {
+        #if DEBUG
+            if UITestMode.isOn {
+                return StopMonitor(container: container, rides: rides, makeWatcher: { NoRegionWatcher() })
+            }
+        #endif
+        return StopMonitor(container: container, rides: rides)
     }
 
     var body: some Scene {

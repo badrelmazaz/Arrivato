@@ -113,6 +113,12 @@ final class StopSearch: NSObject, MKLocalSearchCompleterDelegate {
             suggestions = []
             return
         }
+        #if DEBUG
+            if UITestMode.isOn {
+                showTestPlaces()
+                return
+            }
+        #endif
         transitCompleter.queryFragment = query
         anyCompleter.queryFragment = query
     }
@@ -120,6 +126,12 @@ final class StopSearch: NSObject, MKLocalSearchCompleterDelegate {
     /// Runs a full search for the current text, e.g. when Return is pressed.
     func searchAll() async {
         guard !query.isEmpty else { return }
+        #if DEBUG
+            if UITestMode.isOn {
+                showTestPlaces()
+                return
+            }
+        #endif
         let text = query
         let transit = MKLocalSearch.Request()
         transit.naturalLanguageQuery = text
@@ -136,6 +148,17 @@ final class StopSearch: NSObject, MKLocalSearchCompleterDelegate {
         }
         results = found
     }
+
+    #if DEBUG
+        /// Answers from a fixed list instead of Apple Maps. UI tests only.
+        private func showTestPlaces() {
+            suggestions = []
+            suggestionsReady = true
+            let found = UITestMode.places(matching: query)
+            resultsAreTransit = !found.isEmpty
+            results = found
+        }
+    #endif
 
     /// Looks up the place behind a suggestion. Returns nil when the lookup
     /// failed (see `failed`) or matched several places, which are then

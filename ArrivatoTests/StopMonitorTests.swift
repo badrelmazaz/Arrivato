@@ -1,0 +1,208 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import CoreLocation
+import Foundation
+import SwiftData
+import Testing
+
+@testable import Arrivato
+
+/// Saved stops turned into watched circles, and circle events turned into
+/// rides. The store is in memory and the geofences are a stand-in.
+@MainActor
+struct StopMonitorTests {
+    private let world = RideWorld()
+    private let container: ModelContainer
+
+    init() throws {
+        container = try TestStops.container()
+    }
+
+    private func monitor(_ watcher: FakeRegionWatcher) -> StopMonitor {
+        StopMonitor(container: container, rides: world.rides, makeWatcher: { watcher })
+    }
+
+    @discardableResult
+    private func save(_ stop: Stop) throws -> Stop {
+        container.mainContext.insert(stop)
+        try container.mainContext.save()
+        return stop
+    }
+
+    private func entered(_ stop: Stop, at date: Date) -> RegionEvent {
+        RegionEvent(identifier: stop.id.uuidString, change: .entered, date: date)
+    }
+
+    /// Feeds the events to a monitor and waits until it has handled them all.
+    private func handle(_ events: [RegionEvent]) async {
+        let watcher = FakeRegionWatcher()
+        for event in events { watcher.report(event) }
+        watcher.finish()
+        await monitor(watcher).listen(watcher)
+    }
+
+    // MARK: Which circles are watched
+
+    @Test("Every enabled stop is watched with its own place and distance")
+    func watchesEnabledStops() async throws {
+        let tram = try save(TestStops.tram())
+        let train = try save(Stop(name: "Centralna", coordinate: .init(latitude: 52.2288, longitude: 21.0032), radius: 1500, kind: .train))
+        let off = try save(TestStops.tram("Off"))
+        off.isEnabled = false
+        try container.mainContext.save()
+
+        let watcher = FakeRegionWatcher()
+        await monitor(watcher).start()
+        watcher.finish()
+
+        let circles = await watcher.circles
+        #expect(Set(circles.keys) == [tram.id.uuidString, train.id.uuidString])
+        #expect(circles[train.id.uuidString] == .init(latitude: 52.2288, longitude: 21.0032, radius: 1500))
+        #expect(circles[tram.id.uuidString]?.radius == 300)
+    }
+
+    @Test("Circles of deleted or switched-off stops are removed")
+    func removesStaleCircles() async throws {
+        let kept = try save(TestStops.tram("Kept"))
+        let switchedOff = try save(TestStops.tram("Switched off"))
+        let deleted = UUID().uuidString
+        let watcher = FakeRegionWatcher(watching: [deleted, switchedOff.id.uuidString])
+        let monitor = monitor(watcher)
+        await monitor.start()
+        #expect(await watcher.removed == [deleted])
+
+        switchedOff.isEnabled = false
+        try container.mainContext.save()
+        await monitor.sync()
+        watcher.finish()
+
+        #expect(await Set(watcher.identifiers) == [kept.id.uuidString])
+        #expect(await watcher.removed == [deleted, switchedOff.id.uuidString])
+    }
+
+    @Test("A changed distance replaces the stop's circle")
+    func updatesCircle() async throws {
+        let stop = try save(TestStops.tram())
+        let watcher = FakeRegionWatcher()
+        let monitor = monitor(watcher)
+        await monitor.start()
+
+        stop.radius = 800
+        try container.mainContext.save()
+        await monitor.sync()
+        watcher.finish()
+
+        #expect(await watcher.circles[stop.id.uuidString]?.radius == 800)
+        #expect(await watcher.circles.count == 1)
+    }
+
+    @Test("iOS allows 20 circles: only the first 20 enabled stops by name are watched")
+    func capsAtTwentyStops() async throws {
+        var stops: [Stop] = []
+        for number in 1...25 {
+            stops.append(try save(TestStops.tram(String(format: "Stop %02d", number))))
+        }
+        let watcher = FakeRegionWatcher()
+        await monitor(watcher).start()
+        watcher.finish()
+
+        let watched = await Set(watcher.identifiers)
+        #expect(watched.count == StopMonitor.maxRegions)
+        #expect(watched == Set(stops.prefix(20).map { $0.id.uuidString }))
+    }
+
+    @Test("Before monitoring has started, syncing does nothing")
+    func syncBeforeStart() async throws {
+        try save(TestStops.tram())
+        let watcher = FakeRegionWatcher()
+        await monitor(watcher).sync()
+        #expect(await watcher.circles.isEmpty)
+    }
+
+    // MARK: Arriving
+
+    @Test("Entering a stop's circle starts its ride and notes the time")
+    func arrivalStartsRide() async throws {
+        let stop = try save(TestStops.tram())
+        await handle([entered(stop, at: world.clock.now)])
+
+        #expect(world.rides.ride?.stopID == stop.id)
+        #expect(stop.lastNotifiedAt == world.clock.now)
+        #expect(world.notifications.deliveredIDs == [Notifier.headsUpID(stop.id)])
+    }
+
+    @Test("A switched-off stop does not alert")
+    func disabledStop() async throws {
+        let stop = try save(TestStops.tram())
+        stop.isEnabled = false
+        await handle([entered(stop, at: world.clock.now)])
+        #expect(world.rides.ride == nil)
+        #expect(stop.lastNotifiedAt == nil)
+    }
+
+    @Test("Outside its usual times a stop does not alert")
+    func outsideSchedule() async throws {
+        let stop = try save(TestStops.tram())
+        stop.usesSchedule = true
+        stop.weekdays = [1, 2, 3, 4, 5, 6, 7]
+        stop.startMinute = 7 * 60
+        stop.endMinute = 9 * 60
+        let calendar = Calendar.current
+        let morning = try #require(calendar.date(bySettingHour: 8, minute: 0, second: 0, of: world.clock.now))
+        let evening = try #require(calendar.date(bySettingHour: 20, minute: 0, second: 0, of: world.clock.now))
+
+        await handle([entered(stop, at: evening)])
+        #expect(world.rides.ride == nil)
+
+        await handle([entered(stop, at: morning)])
+        #expect(world.rides.ride?.stopID == stop.id)
+    }
+
+    @Test("GPS jitter at the edge does not alert twice within ten minutes")
+    func cooldown() async throws {
+        let stop = try save(TestStops.tram())
+        let first = world.clock.now
+        await handle([entered(stop, at: first)])
+        world.rides.acknowledge()
+
+        await handle([entered(stop, at: first.addingTimeInterval(9 * 60))])
+        #expect(world.rides.ride == nil)
+        #expect(stop.lastNotifiedAt == first)
+
+        await handle([entered(stop, at: first.addingTimeInterval(10 * 60))])
+        #expect(world.rides.ride?.stopID == stop.id)
+        #expect(stop.lastNotifiedAt == first.addingTimeInterval(10 * 60))
+    }
+
+    @Test("Events for unknown or malformed identifiers are ignored")
+    func unknownIdentifiers() async throws {
+        try save(TestStops.tram())
+        await handle([
+            RegionEvent(identifier: UUID().uuidString, change: .entered, date: world.clock.now),
+            RegionEvent(identifier: "not-a-uuid", change: .entered, date: world.clock.now),
+            RegionEvent(identifier: "not-a-uuid", change: .exited, date: world.clock.now)
+        ])
+        #expect(world.rides.ride == nil)
+    }
+
+    @Test("Leaving the circle is passed on to the ride")
+    func exitEndsRide() async throws {
+        let stop = try save(TestStops.tram())
+        await handle([entered(stop, at: world.clock.now)])
+        #expect(world.rides.ride != nil)
+
+        world.clock.advance(by: 60)
+        await handle([RegionEvent(identifier: stop.id.uuidString, change: .exited, date: world.clock.now)])
+        #expect(world.rides.ride == nil)
+    }
+
+    @Test("Events are handled in the order they arrive")
+    func eventsInOrder() async throws {
+        let first = try save(TestStops.tram("First"))
+        let second = try save(TestStops.tram("Second"))
+        await handle([entered(first, at: world.clock.now), entered(second, at: world.clock.now)])
+        #expect(world.rides.ride?.stopID == second.id)
+    }
+}
