@@ -2,7 +2,7 @@
 
 What the GitHub repository is meant to look like, what is in place today, and what waits for the repository to be public. Audited on 7 December 2026 by reading each setting through the GitHub API.
 
-`scripts/github-settings.py --check` reports the current state at any time; `--apply` sets what differs (`just settings-check`, `just settings-apply`).
+`scripts/github-settings.py --check` reports the current state at any time; `--apply` sets what differs (`mise run settings:check`, `mise run settings:apply`).
 
 ## Why some things wait
 
@@ -78,7 +78,7 @@ The repository can only confirm the second from the outside: every commit on `ma
 Decided: the repository goes public once pull requests #1 to #3 are merged and the checks below hold. Do not flip the switch before every line is ticked.
 
 - [ ] Pull requests #1, #2 and #3 are merged into `main`.
-- [ ] `just scan-secrets` (Betterleaks, full history) reports no leaks, and a second scanner agrees.
+- [ ] `mise run secrets` (Betterleaks, full history) reports no leaks, and a second scanner agrees.
 - [ ] No private email in any commit on any pushed branch (`git log --all --format='%ae %ce'`), in trailers, or in files.
 - [ ] No private data in the tree: local paths, device identifiers, team IDs, screenshots.
 - [ ] No private data in the titles, descriptions and comments of pull requests and issues, or in the repository description: they become public too.
@@ -90,6 +90,6 @@ Decided: the repository goes public once pull requests #1 to #3 are merged and t
 Then:
 
 1. `gh repo edit badrelmazaz/Arrivato --visibility public --accept-visibility-change-consequences`
-2. `just settings-apply`, then `just settings-check` until it reports nothing to change.
+2. `mise run settings:apply`, then `mise run settings:check` until it reports nothing to change.
 3. Confirm a direct push to `main` and an unsigned commit are both rejected.
 4. Confirm CI passes on the next pull request. The Scorecard workflow runs on the next push to `main` and then weekly.

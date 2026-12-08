@@ -49,9 +49,9 @@ They find controls by what is on screen ("Add stop", "Save"), which is also what
 
 | Command | What runs | Time |
 | --- | --- | --- |
-| `just test` | Unit and integration tests, random order, with coverage | under a minute after the build |
-| `just coverage` | Coverage table of the last `just test` | instant |
-| `just test-ui` | UI tests | about two minutes |
+| `mise run test` | Unit and integration tests, random order, with coverage | under a minute after the build |
+| `mise run coverage` | Coverage table of the last `mise run test` | instant |
+| `mise run test:ui` | UI tests | about two minutes |
 
 The two sets are separate test plans of the shared `Arrivato` scheme: `Arrivato.xctestplan` and `ArrivatoUI.xctestplan`. In Xcode, pick the plan under Product > Test Plan. CI runs the unit and integration tests on every pull request that changes code and prints the coverage table in the job summary. The UI tests run in their own job when a screen, the app's start-up or the UI tests themselves change, and on every code change that reaches `main`; a failed UI test is tried once more. They are kept off other pull requests because GitHub's macOS runners need about twelve minutes for them.
 

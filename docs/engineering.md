@@ -13,7 +13,8 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - **Chosen:** `mise` with `mise.toml` and `mise.lock`. One file names the exact version of every command-line tool; the lockfile records download URLs and SHA-256 checksums for macOS arm64 and Linux x64, so a laptop and CI install the same binaries.
 - **Considered:** Homebrew (no version pinning), per-tool downloads with checksums in the workflow (worked, but the versions then lived in two places).
 - Xcode is not managed by mise. `.xcode-version` records it and CI fails if the runner's Xcode differs.
-- The lockfile was written with mise 2026.1.6, where `mise lock` is still experimental. Regenerate it with `MISE_EXPERIMENTAL=1 mise lock --platform linux-x64,macos-arm64` after changing a version.
+- After changing a version, refresh the lockfile with `mise lock --platform macos-arm64,linux-x64`. CI installs with `--locked`, so an entry that is missing from the lockfile fails there.
+- Betterleaks is installed from mise's registry (the aqua backend), which verifies each download; it was first installed straight from its GitHub releases because the registry did not have it yet.
 
 ## Secret scanning: Betterleaks
 
@@ -29,15 +30,41 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - Hooks are quick and only look at what is being committed or pushed. CI repeats these checks, so skipping a hook (`LEFTHOOK=0`) cannot land unchecked code.
 - The pre-push hook stands in for GitHub's branch rules while those cannot be enforced: no pushes to `main`, no unsigned commits, no private email.
 
-## Task runner: just
+## Task runner: mise tasks
 
-- **Chosen:** `just` 1.59.0 with a `justfile`. `just` lists the tasks; each task is the same command CI runs.
+- **Chosen:** the tasks in `mise.toml` (`mise tasks` lists them, `mise run <task>` runs one). mise already installs the tools, so the commands live next to the versions they need and there is one tool and one file.
+- **Replaced:** `just` 1.59.0 with a `justfile`, used at first. It worked, but it was a second tool to install for something mise does itself.
 - **Considered:** Make. Available everywhere, but its tab rules and implicit behaviour make it a poor command runner.
+- CI's Linux job runs the same tasks (`mise run secrets`, `mise run lint:workflows`). The macOS job calls `xcodebuild` directly: it needs nothing mise installs, picks its simulator by identifier and pipes the log through xcbeautify, so going through mise there would add an install step for no gain.
+
+### mise features in use
+
+| Feature | Where | Why |
+| --- | --- | --- |
+| `depends` | `lint`, `ci` | `lint` runs its four checks in parallel |
+| `usage` | `build`, `test` | A typed `--simulator` flag (default "iPhone 18 Pro", or `ARRIVATO_SIMULATOR`) and an optional test to run; `mise run test --help` documents them |
+| `confirm` | `settings:apply` | It changes the GitHub repository |
+| `timeout` | `test` | A hung simulator does not hang the terminal |
+| `[vars]` | all Xcode tasks | Project, scheme and build folder are named once |
+| `min_version` | top of the file | An older mise stops with a clear message instead of misreading the file |
+
+### mise features left out on purpose
+
+| Feature | Reason |
+| --- | --- |
+| `[hooks] postinstall` to install the git hooks | A plain `mise install` should not change `.git/hooks`, and CI runs `mise install` too. `mise run setup` does it when asked |
+| mise's generated git hook | lefthook does more: staged-file globs, parallel jobs, the pre-push guard |
+| Experimental features (`prepare`, task caching, sandboxing, secrets, monorepo tasks, daemons) | Not stable yet; `experimental` stays off |
+| Environment profiles (`MISE_ENV`), shell aliases, tool stubs | Nothing here needs them |
+| `sources`, which skips a task whose input files did not change | The checks take under a second, and the skip can be wrong: a dry run marks a task as done, and it ignores whether zizmor ran online |
+| `locked = true` in the project settings | It applies to the tools of a contributor's own global mise configuration too, which then stop working inside this folder. CI installs with `--locked` instead |
+| Generated task documentation | `mise tasks` is always current; a generated file would need a check to stay in sync |
 
 ## Workflow checks: actionlint and zizmor
 
 - actionlint 1.7.12 catches mistakes in workflow syntax and expressions. zizmor 1.33.1 audits workflows for unsafe patterns (unpinned actions, excessive permissions, script injection).
-- Both run in CI when a workflow changes and in `just lint`.
+- Both run in CI when a workflow changes and in `mise run lint`.
+- ShellCheck 0.11.0 checks the scripts in `scripts/` (`mise run lint:scripts`) and, through actionlint, the shell inside the workflows. It is pinned like the other tools so a laptop reports what CI reports; before, actionlint only found it on GitHub's runner and a style finding surfaced there first.
 - **Considered:** `step-security/harden-runner`. Its free tier covers public repositories only, so it is not used.
 
 ## CI design
@@ -52,6 +79,14 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 
 - **In place:** the mise tool cache, through `jdx/mise-action`.
 - **Not adopted:** caching Xcode build output. The whole macOS job takes about 1 min 45 s, of which compiling this small app is a fraction; restoring and saving a cache costs a similar amount, and cached DerivedData on hosted runners is known to be unreliable. Revisit when the job passes five minutes or the first Swift package is added.
+
+## Instructions for coding agents: AGENTS.md only
+
+- **Chosen:** one file, `AGENTS.md`, which is the convention several coding agents share.
+- **Replaced:** a `CLAUDE.md` whose only content was `@AGENTS.md`, an import. It was needed while Claude Code read only `CLAUDE.md`. Since version 2.1.277 Claude Code reads `AGENTS.md` itself when the folder and its parents have no `CLAUDE.md`, and its documentation says to remove a `CLAUDE.md` that holds nothing else ([How Claude remembers your project](https://code.claude.com/docs/en/memory)).
+- A `CLAUDE.md` of any kind would switch that off: when both exist, Claude Code reads `CLAUDE.md` only, unless the user changes a setting on their own machine.
+- No `.agents/` folder: Claude Code does not read one, and nothing here needs it. Skills, if any are added, go in `.claude/skills/`.
+- With an older Claude Code the file is not loaded and nothing says so. `/memory` lists the instruction files a session has loaded.
 
 ## Not adopted, and why
 
