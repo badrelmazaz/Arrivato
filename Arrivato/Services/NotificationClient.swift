@@ -22,6 +22,8 @@ protocol NotificationClient {
     func removePending(_ identifiers: [String])
     func removeDelivered(_ identifiers: [String])
     func delivered() async -> [DeliveredNotification]
+    /// The threads of the notifications still waiting to be delivered.
+    func pendingThreads() async -> Set<String>
 }
 
 /// The system's notification centre.
@@ -48,5 +50,9 @@ struct SystemNotificationClient: NotificationClient {
                 category: $0.request.content.categoryIdentifier,
                 date: $0.date)
         }
+    }
+
+    func pendingThreads() async -> Set<String> {
+        Set(await center.pendingNotificationRequests().map(\.content.threadIdentifier))
     }
 }

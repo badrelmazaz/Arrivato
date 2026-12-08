@@ -5,6 +5,7 @@
 import CoreLocation
 import Foundation
 import Observation
+import UIKit
 import UserNotifications
 
 /// Runs the alert for one stop from the moment its geofence is entered:
@@ -51,6 +52,10 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
     /// When the alerts scheduled with the system are due to start.
     @ObservationIgnored private var alertsDue: Date?
     @ObservationIgnored private var clock: Task<Void, Never>?
+    /// The latest clean-up of delivered notifications. Tests wait for it.
+    @ObservationIgnored private(set) var tidying: Task<Void, Never>?
+    @ObservationIgnored private var activationObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private let events: NotificationCenter
 
     /// Demo notifications are not tied to a saved stop.
     private static let demoID = UUID(uuidString: "00000000-0000-0000-0000-0000000000AD")!
@@ -63,16 +68,33 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
     ///   - now: the current time. Tests pass their own to move time by hand.
     ///   - tickEvery: how often a ride is re-checked. Nil leaves that to the
     ///     caller, as tests do by calling `tick` themselves.
+    ///   - events: where "the app came to the front" is announced. Tests
+    ///     pass their own, so one test's tracker does not hear another's.
     init(
         notifier: Notifier? = nil, location: (any LocationFeed)? = nil,
-        now: @escaping () -> Date = { .now }, tickEvery: Duration? = .seconds(1)
+        now: @escaping () -> Date = { .now }, tickEvery: Duration? = .seconds(1),
+        events: NotificationCenter = .default
     ) {
         self.notifier = notifier ?? .system
         self.location = location ?? SystemLocationFeed()
         self.currentTime = now
         self.tickEvery = tickEvery
+        self.events = events
         super.init()
         self.location.onFix = { [weak self] fix in self?.received(fix) }
+        // Opening the app is the moment to clear alerts nobody needs any more.
+        activationObserver = events.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.tidying = Task { await self.tidyDelivered() }
+            }
+        }
+    }
+
+    deinit {
+        if let activationObserver { events.removeObserver(activationObserver) }
     }
 
     // MARK: Starting and ending
@@ -155,11 +177,9 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
         clock?.cancel()
         guard let tickEvery else { return }
         clock = Task { [weak self] in
-            var ticks = 0
             while !Task.isCancelled {
                 try? await Task.sleep(for: tickEvery)
-                ticks += 1
-                await self?.tick(tidy: ticks.isMultiple(of: 5))
+                await self?.tick()
             }
         }
     }
@@ -179,7 +199,7 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
     // MARK: Decisions
 
     /// Re-checks the ride against the time. Runs once a second during a ride.
-    func tick(tidy: Bool) async {
+    func tick() async {
         guard let current = ride else { return }
         let now = currentTime()
         if case .countdown(let until) = current.phase {
@@ -200,7 +220,8 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
             self.decider = later
             handle(action)
         }
-        if tidy, let ride, ride.phase == .urgent {
+        // Each repeat replaces the one before it on screen.
+        if let ride, ride.phase == .urgent {
             await notifier.keepOnlyLatest(stopID: ride.stopID)
         }
     }
@@ -236,8 +257,20 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
         case .alert:
             startUrgentAlerts()
         case .end:
-            // Leave the last delivered alert on screen: the user may have missed it.
+            guard let ended = ride else { break }
             finish()
+            let notifier = notifier
+            tidying = Task {
+                if ended.isTest || ended.phase == .comingUp {
+                    // Nothing to miss after a test, and a heads-up for a
+                    // stop that was never reached is only confusing.
+                    notifier.removeDelivered(stopID: ended.stopID)
+                } else {
+                    // Leave the last alert on screen, the user may have
+                    // missed it, but not the pile of repeats under it.
+                    await notifier.keepOnlyLatest(stopID: ended.stopID)
+                }
+            }
         }
         if ride != nil { ride?.distance = decider?.distance }
     }
@@ -265,6 +298,17 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private var repeats: Int { decider?.repeats ?? ArrivalDecider.maxRepeats }
+
+    /// Clears ride notifications that are out of date: everything but the
+    /// current ride's newest, and nothing of a ride that still has alerts
+    /// scheduled. Runs when the app comes to the front.
+    func tidyDelivered() async {
+        if let stopID = ride?.stopID {
+            await notifier.keepOnlyLatest(stopID: stopID)
+        }
+        // Read again: a ride may have started or ended while waiting.
+        await notifier.removeDeliveredRides(except: ride?.stopID)
+    }
 
     // MARK: UNUserNotificationCenterDelegate
 
