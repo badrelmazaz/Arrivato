@@ -29,6 +29,17 @@ pre-commit:
           exit 1
         fi
 
+commit-msg:
+  jobs:
+    # The same rule as for pull request titles. Merge commits are left alone.
+    - name: message
+      run: |
+        subject=$(head -n 1 "{1}")
+        case "$subject" in
+          "Merge "* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+        esac
+        scripts/check-title.sh "$subject"
+
 pre-push:
   jobs:
     # Stands in for GitHub's branch rules while they cannot be enforced there.
