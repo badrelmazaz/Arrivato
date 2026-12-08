@@ -25,7 +25,7 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 
 ## Layout
 
-- `Arrivato/Models/`: `Stop` (SwiftData), `TransportKind`, and pure logic with no system dependencies: `ArrivalDecider` (when to alert), `AlertDemo` (demo timing), `AlertReadiness` (settings checklist).
+- `Arrivato/Models/`: `Stop` (SwiftData), `TransportKind`, and pure logic with no system dependencies: `ArrivalDecider` (when to alert), `AlertDemo` (demo timing), `AlertReadiness` (settings checklist), `PermissionFlow` (which permission to ask for next).
 - `Arrivato/Services/`: `StopMonitor` (geofences), `RideTracker` (one active ride: location, alerts), `Notifier` (local notifications), `StopSearch` (MapKit search). The first three reach the system through `RegionWatcher`, `LocationFeed` and `NotificationClient`, so tests can stand in for it.
 - `Arrivato/Views/`: SwiftUI screens.
 - `ArrivatoTests/`: unit and integration tests. Services are tested through stand-ins for notifications, location, geofences and the clock (`Support/TestDoubles.swift`). New tests use Swift Testing.

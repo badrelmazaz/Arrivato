@@ -66,6 +66,10 @@ final class FakeNotifications: NotificationClient {
         deliveredNow
     }
 
+    func pendingThreads() async -> Set<String> {
+        Set(pending.values.map(\.request.content.threadIdentifier))
+    }
+
     /// Delivers what has come due. Call after moving the clock.
     func deliverDue() {
         for (identifier, item) in pending.sorted(by: { $0.value.due < $1.value.due }) where item.due <= clock.now {
@@ -151,6 +155,8 @@ struct RideWorld {
     let clock = TestClock()
     let notifications: FakeNotifications
     let location = FakeLocationFeed()
+    /// This world's own, so trackers of other tests do not hear it.
+    let events = NotificationCenter()
     let rides: RideTracker
 
     init() {
@@ -158,14 +164,14 @@ struct RideWorld {
         notifications = FakeNotifications(clock: clock)
         rides = RideTracker(
             notifier: Notifier(center: notifications), location: location,
-            now: { clock.now }, tickEvery: nil)
+            now: { clock.now }, tickEvery: nil, events: events)
     }
 
     /// Moves time on, lets due notifications arrive, and re-checks the ride.
-    func advance(by seconds: TimeInterval, tidy: Bool = false) async {
+    func advance(by seconds: TimeInterval) async {
         clock.advance(by: seconds)
         notifications.deliverDue()
-        await rides.tick(tidy: tidy)
+        await rides.tick()
     }
 
     /// Sends a position `distance` metres north of `stop`, timed now.
