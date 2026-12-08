@@ -26,6 +26,7 @@ jobs:
       contents: read
     outputs:
       code: ${{ steps.sort.outputs.code }}
+      ui: ${{ steps.sort.outputs.ui }}
       workflows: ${{ steps.sort.outputs.workflows }}
     steps:
       - name: Check out
@@ -53,27 +54,32 @@ jobs:
           # counts as a change to the app.
           if ! files=$(git diff --no-renames --name-only "$base" HEAD 2>/dev/null); then
             echo "Cannot compare with $base; treating everything as changed."
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "workflows=true" >> "$GITHUB_OUTPUT"
+            { echo "code=true"; echo "ui=true"; echo "workflows=true"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s\n' "$files"
           code=false
+          ui=false
           workflows=false
           while IFS= read -r file; do
+            # What the UI tests exercise: the screens, the app's start-up and
+            # the tests themselves.
+            case "$file" in
+              Arrivato/Views/* | Arrivato/ArrivatoApp.swift | Arrivato/UITestMode.swift | ArrivatoUITests/* | *.xctestplan | *.xcscheme | scripts/pick-simulator.sh | .github/workflows/*) ui=true ;;
+            esac
             case "$file" in
               "") ;;
               .github/workflows/*) workflows=true; code=true ;;
               .github/dependabot.yml | .github/actionlint.yaml) workflows=true ;;
+              scripts/pick-simulator.sh | scripts/coverage-summary.py) code=true ;;
               # The lint tasks and the versions of their tools live here.
               mise.toml | mise.lock) workflows=true ;;
               *.md | docs/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | .editorconfig | .gitattributes | .gitignore) ;;
               *) code=true ;;
             esac
           done <<< "$files"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "workflows=$workflows" >> "$GITHUB_OUTPUT"
-          echo "code changed: $code, workflows changed: $workflows"
+          { echo "code=$code"; echo "ui=$ui"; echo "workflows=$workflows"; } >> "$GITHUB_OUTPUT"
+          echo "code changed: $code, screens changed: $ui, workflows changed: $workflows"
 
   test:
     name: Build and test
@@ -113,35 +119,15 @@ jobs:
         run: xcrun xcprojformatter Arrivato.xcodeproj | diff - Arrivato.xcodeproj/project.xcproj
 
       - name: Check formatting
-        run: xcrun swift-format lint --strict --recursive --configuration .swift-format Arrivato ArrivatoTests
+        run: xcrun swift-format lint --strict --recursive --configuration .swift-format Arrivato ArrivatoTests ArrivatoUITests
 
       - name: Pick an iPhone simulator
         id: simulator
-        run: |
-          # The newest general iOS runtime that has an iPhone, and the first
-          # iPhone on it. Runtimes made for a single device model are skipped.
-          udid=$(xcrun simctl list devices available --json | python3 -c '
-          import json, re, sys
-          devices = json.load(sys.stdin)["devices"]
-          def version(runtime):
-              return [int(n) for n in re.findall(r"\d+", runtime.split("SimRuntime.")[-1])]
-          general = (r for r in devices if re.search(r"SimRuntime\.iOS(-\d+)+$", r))
-          runtimes = sorted(general, key=version, reverse=True)
-          for runtime in runtimes:
-              phones = [d for d in devices[runtime] if d["name"].startswith("iPhone")]
-              if phones:
-                  print(phones[0]["udid"])
-                  break
-          ')
-          if [ -z "$udid" ]; then
-            echo "No iPhone simulator found on this runner." >&2
-            xcrun simctl list devices available
-            exit 1
-          fi
-          xcrun simctl list devices available | grep "$udid"
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+        run: echo "udid=$(scripts/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
 
-      - name: Build and run unit tests
+      # The "Arrivato" test plan: unit and integration tests, in random
+      # order, with code coverage.
+      - name: Build and run unit and integration tests
         env:
           SIMULATOR: ${{ steps.simulator.outputs.udid }}
         run: |
@@ -149,12 +135,18 @@ jobs:
           xcodebuild test \
             -project Arrivato.xcodeproj \
             -scheme Arrivato \
+            -testPlan Arrivato \
             -destination "platform=iOS Simulator,id=$SIMULATOR" \
             -derivedDataPath DerivedData \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild.log \
             | xcbeautify --renderer github-actions
+
+      - name: Report code coverage
+        run: |
+          set -o pipefail
+          scripts/coverage-summary.py TestResults.xcresult | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Fail on Swift compiler warnings
         run: |
@@ -171,6 +163,68 @@ jobs:
           path: |
             xcodebuild.log
             TestResults.xcresult
+          retention-days: 7
+
+  # Drives the app in the simulator. Slow, so it only runs when a screen, the
+  # app's start-up or the UI tests changed, and on every code change on main.
+  ui-test:
+    name: UI tests
+    needs: changes
+    if: >-
+      needs.changes.outputs.ui == 'true' ||
+      (github.event_name == 'push' && needs.changes.outputs.code == 'true')
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pick an iPhone simulator
+        id: simulator
+        run: echo "udid=$(scripts/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
+
+      # A test that fails is tried once more: the simulator is slow when cold.
+      - name: Run UI tests
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Arrivato.xcodeproj \
+            -scheme Arrivato \
+            -testPlan ArrivatoUI \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath DerivedData \
+            -resultBundlePath UITestResults.xcresult \
+            -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild.log \
+            | xcbeautify --renderer github-actions
+
+      # A retry keeps the job green, so say so where it can be seen.
+      - name: Warn when a UI test needed a second try
+        if: always()
+        run: |
+          if grep -E "with [1-9][0-9]* failures? \(" xcodebuild.log; then
+            echo "::warning title=UI tests::A UI test failed on its first try. The result bundle is attached to this run."
+          fi
+
+      # Always, so that a failure hidden by a retry can still be looked into.
+      - name: Upload the log and test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-test-results
+          path: |
+            xcodebuild.log
+            UITestResults.xcresult
           retention-days: 7
 
   # Cheap checks of the repository itself, on Linux.
@@ -236,7 +290,7 @@ jobs:
   required:
     name: Required checks
     if: always()
-    needs: [changes, test, checks]
+    needs: [changes, test, ui-test, checks]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

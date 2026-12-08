@@ -13,7 +13,7 @@ You need a Mac with Xcode 27.2 and [mise](https://mise.jdx.dev), which installs 
     mise run setup              # installs the pinned tools and the git hooks
     open Arrivato.xcodeproj
 
-`mise tasks` lists the common tasks: `build`, `test`, `lint`, `format`, `secrets` and `ci`. Run one with `mise run <task>`; `mise run test --help` shows its options, such as running a single test class or choosing the simulator.
+`mise tasks` lists the common tasks: `build`, `test`, `coverage`, `test:ui`, `lint`, `format`, `secrets` and `ci`. Run one with `mise run <task>`; `mise run test --help` shows its options, such as running a single test class or choosing the simulator. What the tests cover, and what they cannot, is in [docs/testing.md](docs/testing.md).
 
 The git hooks check what you commit and push: no secrets, formatted Swift, valid workflows, no accidental copies such as `file 2.swift`, no pushes to `main`, signed commits with a GitHub no-reply email. CI repeats these checks, so a skipped hook cannot land unchecked code. To skip the hooks once, use `LEFTHOOK=0 git commit ...`; to skip only the push rules in an emergency, `ARRIVATO_SKIP_PUSH_CHECKS=1 git push ...`.
 
@@ -54,7 +54,10 @@ and its state; `mise run settings:check` reports it live.
 - **Detect changes** sorts the changed files, so a change to the documentation
   does not start the macOS job.
 - **Build and test** (macOS, Xcode 27.2) checks the project file and the
-  formatting, builds, runs the unit tests and fails on Swift warnings.
+  formatting, builds, runs the unit and integration tests, reports code
+  coverage in the job summary and fails on Swift warnings.
+- **UI tests** (macOS) drives the app in the simulator. It runs when a screen
+  or the UI tests change, and on `main`.
 - **Repository checks** (Linux) scans the full history for secrets, checks
   that the pull request's commits are signed and carry no private email, and
   runs actionlint and zizmor when a workflow changes.
@@ -91,7 +94,7 @@ once there is a signing identity and an App Store account.
 - Commits pushed to a branch of this repository must be signed and use a GitHub no-reply email; CI checks both. A pull request from a fork needs neither: it is squashed into one commit that GitHub signs.
 - The pull request title becomes the commit message on `main`. Write it as a short imperative sentence with a type in front, for example `feat: warn when the stop was passed` or `fix: keep the pin when the name changes`. Types: `feat`, `fix`, `docs`, `chore`, `ci`, `test`, `refactor`, `perf`, `style`, `build`, `revert`. A scope in brackets is optional (`fix(search): …`), and there is no full stop at the end. A check on the pull request enforces this.
 - Keep pull requests small and about one thing.
-- Add or update unit tests for logic that does not need a phone to run (see `ArrivatoTests/`).
+- Add or update tests for logic that does not need a phone to run (see `ArrivatoTests/` and [docs/testing.md](docs/testing.md)). A change to how a ride, a notification or stop monitoring behaves comes with a test.
 - For visible changes, attach screenshots in light and dark mode and at a large text size.
 - No new dependencies without discussion first.
 

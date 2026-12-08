@@ -28,7 +28,7 @@ lockfile = true
 project = "Arrivato.xcodeproj"
 scheme = "Arrivato"
 derived = "DerivedData"
-swift_sources = "Arrivato ArrivatoTests"
+swift_sources = "Arrivato ArrivatoTests ArrivatoUITests"
 
 [tasks.setup]
 description = "Install the pinned tools and the git hooks"
@@ -44,17 +44,33 @@ xcodebuild build -project {{vars.project}} -scheme {{vars.scheme}} \
 """
 
 [tasks.test]
-description = "Run the unit tests, or only the ones named"
+description = "Run the unit and integration tests (random order, with coverage), or only the ones named"
 timeout = "20m"
 usage = '''
 flag "-s --simulator <name>" help="Simulator to test on" default="iPhone 18 Pro" env="ARRIVATO_SIMULATOR"
 arg "[only]" help="A test target, class or test, such as ArrivatoTests/ArrivalDeciderTests"
 '''
 run = """
-xcodebuild test -project {{vars.project}} -scheme {{vars.scheme}} \
+rm -rf {{vars.derived}}/TestResults.xcresult
+xcodebuild test -project {{vars.project}} -scheme {{vars.scheme}} -testPlan Arrivato \
     -destination "platform=iOS Simulator,name=${usage_simulator?}" \
-    -derivedDataPath {{vars.derived}} CODE_SIGNING_ALLOWED=NO \
+    -derivedDataPath {{vars.derived}} -resultBundlePath {{vars.derived}}/TestResults.xcresult \
+    CODE_SIGNING_ALLOWED=NO \
     ${usage_only:+-only-testing:"$usage_only"}
+"""
+
+[tasks.coverage]
+description = "Show the line coverage of the last `mise run test`"
+run = "scripts/coverage-summary.py {{vars.derived}}/TestResults.xcresult"
+
+[tasks."test:ui"]
+description = "Run the UI tests. They drive the app in the simulator and take a few minutes"
+timeout = "30m"
+usage = 'flag "-s --simulator <name>" help="Simulator to test on" default="iPhone 18 Pro" env="ARRIVATO_SIMULATOR"'
+run = """
+xcodebuild test -project {{vars.project}} -scheme {{vars.scheme}} -testPlan ArrivatoUI \
+    -destination "platform=iOS Simulator,name=${usage_simulator?}" \
+    -derivedDataPath {{vars.derived}} -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
 """
 
 [tasks.format]
@@ -88,7 +104,7 @@ run = "betterleaks git . --no-banner --redact"
 
 [tasks.ci]
 description = "The CI checks that can run on this Mac"
-depends = ["lint", "secrets", "test"]
+depends = ["lint", "secrets", "test", "test:ui"]
 
 [tasks."settings:check"]
 description = "Report which GitHub repository settings differ from the intended ones"
