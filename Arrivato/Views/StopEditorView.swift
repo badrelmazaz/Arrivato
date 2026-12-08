@@ -39,6 +39,8 @@ struct StopEditorView: View {
             Section("Stop") {
                 // Wraps instead of cutting off a long name at large text sizes.
                 TextField("Name", text: $name, axis: .vertical)
+                    // A wrapping field with text in it no longer says what it is for.
+                    .accessibilityLabel("Name")
                     .focused($isNameFocused)
                     .submitLabel(.done)
                     .onChange(of: name, endNameOnReturn)
