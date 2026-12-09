@@ -8,4 +8,10 @@ Arrivato does not collect, store, or share any personal data.
 
 Deleting the app deletes all of its data.
 
-Contact: TODO (an email address or the project's issue tracker)
+## This website
+
+The Arrivato website, <https://badrelmazaz.github.io/Arrivato/>, sets no cookies, has no analytics and loads nothing from other servers. Your choice of light or dark is kept in your browser and is sent nowhere. It is hosted by GitHub Pages. GitHub logs the IP address of each visitor for security purposes, as its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) describes.
+
+## Contact
+
+Questions about this policy: [open an issue](https://github.com/badrelmazaz/Arrivato/issues/new/choose) on GitHub.

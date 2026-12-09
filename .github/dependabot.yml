@@ -35,6 +35,23 @@ updates:
       - dependencies
       - github-actions
 
+  # The website's theme, Hextra, is a Hugo module, which is a Go module:
+  # site/go.mod names its version and site/go.sum its checksum.
+  - package-ecosystem: gomod
+    directory: /site
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+    labels:
+      - dependencies
+
   # There are no Swift packages yet. When the first one is added, add an entry
   # for the `swift` ecosystem here (an entry without a Package.resolved only
   # produces errors).

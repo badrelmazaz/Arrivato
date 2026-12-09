@@ -1,0 +1,18 @@
+{{- /*
+Shows a Markdown file from the top of the repository, so that the privacy
+policy and the changelog have one source each. hugo.yaml mounts those files
+under assets/repository/. The text between the tags is shown while the file
+does not exist yet.
+
+  {{< repository-file "PRIVACY.md" >}}Not written yet.{{< /repository-file >}}
+*/ -}}
+{{- $name := .Get 0 -}}
+{{- $inner := .Inner -}}
+{{- $page := .Page -}}
+{{- with resources.Get (printf "repository/%s" $name) -}}
+  {{- /* The page has its own title, so the file's first heading is dropped. */ -}}
+  {{- $text := replaceRE `\A\s*# [^\n]*\n` "" .Content 1 -}}
+  {{- $text | $page.RenderString (dict "display" "block") -}}
+{{- else -}}
+  {{- $inner | $page.RenderString (dict "display" "block") -}}
+{{- end -}}

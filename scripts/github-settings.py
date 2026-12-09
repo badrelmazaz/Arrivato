@@ -39,6 +39,8 @@ REPOSITORY = {
     "has_wiki": False,
     "has_projects": False,
     "has_discussions": False,
+    # The website, published by .github/workflows/site.yml.
+    "homepage": "https://badrelmazaz.github.io/Arrivato/",
 }
 
 SECURITY = {
@@ -207,6 +209,21 @@ class Run:
                      lambda: api("GET", f"repos/{self.repo}/code-scanning/default-setup").get("state"), "configured",
                      lambda: api("PATCH", f"repos/{self.repo}/code-scanning/default-setup", {"state": "configured"}))
 
+    def pages(self):
+        def read():
+            try:
+                return api("GET", f"repos/{self.repo}/pages").get("build_type")
+            except Unavailable:
+                # "Not found" is also the answer while Pages is switched off.
+                return None
+
+        def write():
+            method = "POST" if read() is None else "PUT"
+            api(method, f"repos/{self.repo}/pages", {"build_type": "workflow"})
+        # "workflow": the site is whatever the "Website" workflow publishes,
+        # not a branch or a folder.
+        self.setting("pages: published by the Website workflow", read, "workflow", write)
+
     def rulesets(self):
         try:
             existing = {r["name"]: r["id"] for r in api("GET", f"repos/{self.repo}/rulesets")}
@@ -247,6 +264,7 @@ def main():
     run.repository()
     run.actions()
     run.security()
+    run.pages()
     run.rulesets()
     print("\n" + ", ".join(f"{count} {state}" for state, count in run.counts.items() if count))
     if run.counts["failed"] or (not run.apply and run.counts["would change"]):

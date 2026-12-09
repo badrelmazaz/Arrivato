@@ -9,6 +9,8 @@
 # Also check that "#heading" parts of links lead to a heading.
 include_fragments = "anchor-only"
 no_progress = true
+# Addresses on this computer, such as the local preview of the website.
+exclude_loopback = true
 
 # Only checked by lint:docs:web.
 exclude = [

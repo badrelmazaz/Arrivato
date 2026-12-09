@@ -1,0 +1,110 @@
+# The website for people who use Arrivato: https://badrelmazaz.github.io/Arrivato/
+# Built by Hugo with the Hextra theme. `mise run site:serve` shows it locally.
+
+baseURL: https://badrelmazaz.github.io/Arrivato/
+title: Arrivato
+locale: en
+defaultContentLanguage: en
+enableRobotsTXT: true
+# No tag pages and no feeds: the site has neither tags nor a blog.
+disableKinds: [taxonomy, term, rss]
+
+module:
+  hugoVersion:
+    min: 0.171.0
+  imports:
+    - path: github.com/imfing/hextra
+      # Everything from the theme except its static folder, which holds the
+      # theme's own icons and web manifest.
+      mounts:
+        - source: layouts
+          target: layouts
+        - source: assets
+          target: assets
+        - source: i18n
+          target: i18n
+        - source: data
+          target: data
+  mounts:
+    - source: content
+      target: content
+    - source: assets
+      target: assets
+    - source: layouts
+      target: layouts
+    - source: static
+      target: static
+    - source: i18n
+      target: i18n
+    # The privacy policy and the changelog have one source each, at the top
+    # of the repository. The pages under content/ show them.
+    - source: ../PRIVACY.md
+      target: assets/repository/PRIVACY.md
+    - source: ../CHANGELOG.md
+      target: assets/repository/CHANGELOG.md
+
+outputs:
+  # llms.txt: a plain-text list of the pages, for AI tools.
+  home: [html, llms]
+
+markup:
+  goldmark:
+    renderer:
+      # The home page lays out its headline with a few HTML tags. All content
+      # comes from this repository, so letting HTML through is safe.
+      unsafe: true
+  highlight:
+    noClasses: false
+
+# A link to a page that does not exist stops the build.
+refLinksErrorLevel: ERROR
+
+menu:
+  main:
+    - identifier: help
+      name: Help
+      pageRef: /help
+      weight: 1
+    - identifier: whats-new
+      name: What's new
+      pageRef: /whats-new
+      weight: 2
+    - identifier: privacy
+      name: Privacy
+      pageRef: /privacy
+      weight: 3
+    - identifier: support
+      name: Support
+      pageRef: /support
+      weight: 4
+    - name: Search
+      weight: 5
+      params:
+        type: search
+    - name: GitHub
+      weight: 6
+      url: https://github.com/badrelmazaz/Arrivato
+      params:
+        icon: github
+
+params:
+  description: Arrivato is a free, open-source iPhone app that reminds you to get off at your tram, train or metro stop. Everything stays on your phone.
+  navbar:
+    displayTitle: true
+    displayLogo: false
+  footer:
+    enable: true
+    displayCopyright: true
+    displayPoweredBy: false
+  theme:
+    default: system
+    displayToggle: true
+  search:
+    enable: true
+    type: flexsearch
+    flexsearch:
+      # Served from this site; see assets/lib/README.md.
+      js: lib/flexsearch.bundle.min.js
+  editURL:
+    enable: true
+    base: https://github.com/badrelmazaz/Arrivato/edit/main/site/content

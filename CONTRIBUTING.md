@@ -59,8 +59,8 @@ lists every setting and its state; `mise run settings:check` reports it live.
   or the UI tests change, and on `main`.
 - **Repository checks** (Linux) scans the full history for secrets, checks
   that the pull request's commits are signed and carry no private email,
-  checks the links between the Markdown files, and runs actionlint and zizmor
-  when a workflow changes.
+  checks the links between the Markdown files, builds the website when it
+  changes, and runs actionlint and zizmor when a workflow changes.
 - **Required checks** is the single check the branch rules require. It reports
   even when the other jobs were skipped.
 
@@ -91,6 +91,12 @@ once there is a signing identity and an App Store account.
 - For visible changes, attach screenshots in light and dark mode and at a large text size.
 - No new dependencies without discussion first.
 - A change that makes a page of the documentation wrong updates that page. A decision that shapes the app gets a record in [docs/decisions/](docs/decisions/README.md). [docs/README.md](docs/README.md) lists the pages.
+
+## The website
+
+The website for people who use the app is in `site/`: Markdown pages under `site/content/`, built by [Hugo](https://gohugo.io) with the [Hextra](https://imfing.github.io/hextra/) theme. `mise run site:serve` shows it at <http://localhost:1313/Arrivato/> and rebuilds as you edit; `mise run site:build` builds it once, as CI does. Merging to `main` publishes it to GitHub Pages (`.github/workflows/site.yml`).
+
+A change to a screen, a label or the timing of an alert updates the help page that describes it. The site loads nothing from other servers; keep it that way.
 
 ## Releasing
 

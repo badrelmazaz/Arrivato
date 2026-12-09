@@ -28,6 +28,7 @@ jobs:
       code: ${{ steps.sort.outputs.code }}
       ui: ${{ steps.sort.outputs.ui }}
       workflows: ${{ steps.sort.outputs.workflows }}
+      site: ${{ steps.sort.outputs.site }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,14 +55,20 @@ jobs:
           # counts as a change to the app.
           if ! files=$(git diff --no-renames --name-only "$base" HEAD 2>/dev/null); then
             echo "Cannot compare with $base; treating everything as changed."
-            { echo "code=true"; echo "ui=true"; echo "workflows=true"; } >> "$GITHUB_OUTPUT"
+            { echo "code=true"; echo "ui=true"; echo "workflows=true"; echo "site=true"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s\n' "$files"
           code=false
           ui=false
           workflows=false
+          site=false
           while IFS= read -r file; do
+            # What the website is built from: its own folder, the two files it
+            # shows from the top of the repository, and the tool versions.
+            case "$file" in
+              site/* | PRIVACY.md | CHANGELOG.md | mise.toml | mise.lock) site=true ;;
+            esac
             # What the UI tests exercise: the screens, the app's start-up and
             # the tests themselves.
             case "$file" in
@@ -74,12 +81,12 @@ jobs:
               scripts/pick-simulator.sh | scripts/coverage-summary.py) code=true ;;
               # The lint tasks and the versions of their tools live here.
               mise.toml | mise.lock) workflows=true ;;
-              *.md | docs/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | cliff.toml | lychee.toml | .editorconfig | .gitattributes | .gitignore) ;;
+              *.md | docs/* | site/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | cliff.toml | lychee.toml | .editorconfig | .gitattributes | .gitignore) ;;
               *) code=true ;;
             esac
           done <<< "$files"
-          { echo "code=$code"; echo "ui=$ui"; echo "workflows=$workflows"; } >> "$GITHUB_OUTPUT"
-          echo "code changed: $code, screens changed: $ui, workflows changed: $workflows"
+          { echo "code=$code"; echo "ui=$ui"; echo "workflows=$workflows"; echo "site=$site"; } >> "$GITHUB_OUTPUT"
+          echo "code changed: $code, screens changed: $ui, workflows changed: $workflows, website changed: $site"
 
   test:
     name: Build and test
@@ -282,6 +289,11 @@ jobs:
       # use the network, so a website that is down cannot fail a pull request.
       - name: Check the links in the documentation
         run: mise run lint:docs
+
+      # Only builds it. Publishing happens from main, in site.yml.
+      - name: Build the website
+        if: needs.changes.outputs.site == 'true'
+        run: mise run site:build
 
       - name: Lint the workflows
         if: needs.changes.outputs.workflows == 'true'
