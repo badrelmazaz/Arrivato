@@ -13,13 +13,13 @@ Choices about development tools are written down in [engineering.md](../engineer
 ## Options considered
 
 - Keep one long page and add the app decisions to it
-- One Markdown file per decision in the MADR 4.0 format
+- One Markdown file per decision, after the MADR 4.0 template
 - Architecture decision records with a tool such as adr-tools or Log4brains
 - GitHub Discussions or issues as the record
 
 ## Decision
 
-Chosen: one Markdown file per decision in `docs/decisions/`, in the [MADR 4.0](https://adr.github.io/madr/) format, with no tool.
+Chosen: one Markdown file per decision in `docs/decisions/`, after the minimal [MADR 4.0](https://adr.github.io/madr/) template with shorter headings, and with no tool.
 
 A file per decision keeps its date and can be marked as superseded without rewriting history, which a section on a shared page cannot. MADR is a template, so there is nothing to install or keep up to date. Tools that generate a website from the records solve a problem a project with a handful of records does not have. Discussions and issues are not in the repository, so they do not travel with a clone and are not in front of an agent working on the code.
 

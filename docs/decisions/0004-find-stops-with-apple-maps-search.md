@@ -1,12 +1,12 @@
 ---
 status: accepted
-date: 2026-12-05
+date: 2026-12-06
 decision-makers: Badr El Mazaz
 ---
 
 # Find stops with Apple Maps search
 
-Written on 9 December 2026 for a decision made on 5 December 2026. The alternatives are listed as they are understood now.
+Written on 9 December 2026 for a decision made on 6 December 2026. The alternatives are listed as they are understood now.
 
 ## Context and problem
 
@@ -14,14 +14,14 @@ Placing a pin on a map by hand is slow and imprecise. People expect to type the 
 
 ## Options considered
 
-- Apple Maps search through MapKit, limited to public transport places
+- Apple Maps search through MapKit, public transport places first
 - OpenStreetMap data through the Overpass API
 - Open timetable data (GTFS feeds, or a service such as Transitous)
 - No search: the map pin only
 
 ## Decision
 
-Chosen: MapKit search, with public transport places first. A stop that search cannot find can still be placed on the map by hand.
+Chosen: MapKit search, with public transport places first. When none match, other places are offered, and a stop that search cannot find can still be placed on the map by hand.
 
 MapKit needs no key, no account and no new third party: the map on screen already comes from Apple. Overpass and timetable services are run by volunteers with their own terms and availability, and each would be a second party that learns what people search for.
 
@@ -30,7 +30,7 @@ MapKit needs no key, no account and no new third party: the map on screen alread
 - Good: no key, no dependency, no service to run.
 - Bad: this is the one place where something leaves the phone. The text typed and the rough area go to Apple, and [PRIVACY.md](../../PRIVACY.md) says so.
 - Bad: Apple Maps finds stations by their local name. "Warszawa Centralna" is found; "Warsaw central" is not.
-- Bad: MapKit does not say whether a place is a tram, metro, train or bus stop. The person picks the kind of transport, which also sets the default alert distance.
+- Bad: MapKit does not say whether a place is a tram, metro, train or bus stop. The app guesses the kind of transport from the name and the person can change it; the kind also sets the default alert distance.
 - Bad: the app knows a stop only as a point. It does not know lines or the order of stops, so it cannot say "three stops to go".
 
 ## More information

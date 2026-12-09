@@ -21,7 +21,7 @@ The app must notice that you are getting close to a saved stop while the phone i
 
 ## Decision
 
-Chosen: a `CLMonitor` circular geofence for each enabled stop. iOS watches the regions itself and wakes the app when one is entered, even if the app is closed. Precise location is then tracked only for the few minutes of the ride's last stretch ([0005](0005-alert-in-two-steps-and-repeat.md)).
+Chosen: a `CLMonitor` circular geofence for each enabled stop. iOS watches the regions itself and wakes the app when one is entered, even if the app is closed. Precise location is then tracked only during the ride that follows ([0005](0005-alert-in-two-steps-and-repeat.md)).
 
 Continuous tracking would cost battery all day for something that matters a few minutes a day. A server is ruled out by 0002. A timetable cannot know that today's tram is late.
 
@@ -31,7 +31,7 @@ Continuous tracking would cost battery all day for something that matters a few 
 - Bad: iOS allows 20 monitored regions per app, so at most 20 stops are active at once.
 - Bad: a geofence is not instant. Entry can be reported a minute or more late, so alert distances have to be generous, more so for fast trains.
 - Bad: underground there is little or no GPS, so alerts depend on Wi-Fi and cell signal and may be late or missed.
-- Bad: the permission "Always" is needed for the app to be woken, which is a lot to ask for at first launch.
+- Bad: the permission "Always" is needed for the app to be woken, which is a lot to ask for. The app asks for "While Using" first and for "Always" in a second step.
 - Bad: the iOS Simulator does not report geofence entries. Real arrivals can only be tested on an iPhone; Debug builds have a "Simulate arrival" action instead.
 
 ## More information

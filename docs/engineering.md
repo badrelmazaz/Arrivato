@@ -112,7 +112,7 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 
 ## Documentation: Markdown in the repository, checked by lychee
 
-- **Chosen:** every page is a Markdown file in this repository, read on GitHub. [README.md](README.md) in this folder lists them. Decisions about the app are one file each in [decisions/](decisions/README.md), in the MADR 4.0 format; choices of development tools stay on this page.
+- **Chosen:** every page is a Markdown file in this repository, read on GitHub. [README.md](README.md) in this folder lists them. Decisions about the app are one file each in [decisions/](decisions/README.md), after the MADR 4.0 template; choices of development tools stay on this page.
 - **Chosen:** lychee 0.24.2 for the links (`lychee.toml`). `mise run lint:docs` checks the links between the files and to their headings without the network, locally and in CI. `mise run lint:docs:web` also follows links to other websites; it is run by hand, because a website that is down or limits requests would fail a pull request that did nothing wrong.
 - **Considered:** a tool for the decision records (adr-tools, Log4brains). The records are a template and a folder; a generator for a handful of files is not needed.
 - **Considered:** a Markdown style checker. rumdl 0.4.1 is a single binary that would fit here, but it is pre-1.0; markdownlint-cli2 needs Node. Neither is added: no problem in these files has yet come from style.

@@ -10,7 +10,7 @@ Written on 9 December 2026 for a decision made on 5 December 2026. The alternati
 
 ## Context and problem
 
-An Xcode project file used to be a common source of merge conflicts, because every added file changed it. Many projects therefore generate it from a short description with a tool such as XcodeGen. The first scaffold of Arrivato did so, with a `project.yml`.
+An Xcode project file used to be a common source of merge conflicts, because every added file changed it. Many projects therefore generate it from a short description with a tool such as XcodeGen.
 
 ## Options considered
 

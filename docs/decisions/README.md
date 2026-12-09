@@ -7,7 +7,7 @@ One file per decision that shaped Arrivato: what was chosen, what else was on th
 | [0001](0001-record-decisions-in-markdown.md) | Record decisions in Markdown, one file each | Accepted | 9 December 2026 |
 | [0002](0002-keep-everything-on-the-phone.md) | Keep everything on the phone | Accepted | 5 December 2026 |
 | [0003](0003-detect-arrival-with-geofences.md) | Detect arrival with `CLMonitor` geofences | Accepted | 5 December 2026 |
-| [0004](0004-find-stops-with-apple-maps-search.md) | Find stops with Apple Maps search | Accepted | 5 December 2026 |
+| [0004](0004-find-stops-with-apple-maps-search.md) | Find stops with Apple Maps search | Accepted | 6 December 2026 |
 | [0005](0005-alert-in-two-steps-and-repeat.md) | Alert in two steps and repeat until answered | Accepted | 6 December 2026 |
 | [0006](0006-license-under-mpl-2-0.md) | License under MPL-2.0 | Accepted | 6 December 2026 |
 | [0007](0007-use-a-native-xcode-project.md) | Use a native Xcode project | Accepted | 5 December 2026 |
@@ -24,4 +24,4 @@ A record is not rewritten when the decision changes. Write a new record, and set
 
 Choices of development tools (formatter, hooks, CI) are in [../engineering.md](../engineering.md), which predates this folder. A section moves here when it next changes.
 
-The format is [MADR 4.0](https://adr.github.io/madr/), a plain Markdown template. There is no tool to install.
+The format follows the minimal [MADR 4.0](https://adr.github.io/madr/) template, a plain Markdown file, with shorter headings. There is no tool to install.

@@ -31,7 +31,7 @@ What the app needs can be done by iOS on the device, as [0003](0003-detect-arriv
 - Good: nothing to host or pay for, and the app keeps working if the project stops.
 - Bad: no sync between devices.
 - Bad: no crash or usage numbers. Problems are learned about from issue reports and from testing on real rides.
-- Bad: features that need a push from outside, such as starting a Live Activity from the background, are out of reach.
+- Bad: features that need a push from outside, such as starting a Live Activity when a geofence fires, are out of reach.
 
 ## More information
 
