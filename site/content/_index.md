@@ -30,7 +30,7 @@ Arrivato is still being built and is not on the App Store yet.
 {{< hextra/feature-grid >}}
   {{< hextra/feature-card
     title="Two alerts, hard to miss"
-    subtitle="A heads-up when your stop is coming up, then “Get off now”, repeated until you answer."
+    subtitle="A heads-up when your stop is coming up, then “Get off now”, repeated for up to three minutes until you answer."
   >}}
   {{< hextra/feature-card
     title="Works with the app closed"

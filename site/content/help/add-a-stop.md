@@ -31,12 +31,16 @@ The kind of transport sets how far before the stop the alert starts:
 
 ## Change the alert distance
 
-Move the **Alert distance** slider to be warned earlier or later, from 150 m to 5 km. Use a larger distance for fast trains, and for metro lines where the signal is weak underground.
+Move the slider under "Alert 300 m before the stop" to be warned earlier or later, from 150 m to 5 km. Where feet and miles are used, the app shows those. Use a larger distance for fast trains, and for metro lines where the signal is weak underground.
 
 ## Only at your usual times
 
 Switch on **Only at my usual times** and choose the days and hours you normally ride. Outside those times, passing the stop does nothing. This is useful for a stop you also pass on other journeys.
 
+## Save
+
+Tap **Save**. The stop is switched on from then on.
+
 ## How many stops
 
-Your iPhone watches up to 20 stops for an app at once. If more than 20 are switched on, only the first 20 are watched. Switch off a stop you are not using to make room for another.
+Your iPhone watches up to 20 stops for an app at once. If more than 20 are switched on, only the first 20 by name are watched. Switch off a stop you are not using to make room for another.

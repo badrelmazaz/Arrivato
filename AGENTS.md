@@ -20,7 +20,7 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 | Format Swift sources | `mise run format` |
 | Scan history for secrets | `mise run secrets` |
 | Build the website, or watch it while editing | `mise run site:build`, `mise run site:serve` |
-| Preview the next release | `mise run changelog` |
+| Preview the next release, or draft its App Store text | `mise run changelog`, `mise run changelog:appstore` |
 | Open the release pull request | `mise run release` (the owner's call) |
 | The CI checks that run on a Mac | `mise run ci` |
 

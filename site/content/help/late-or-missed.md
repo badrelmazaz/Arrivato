@@ -4,7 +4,7 @@ description: What can delay an Arrivato alert, what it cannot do, and how to mak
 weight: 4
 ---
 
-Arrivato relies on your iPhone noticing that you are near a stop. That works well above ground and less well in a few situations. Until you have seen it work on your own route, do not rely on it alone.
+Arrivato relies on your iPhone noticing that you are near a stop. That is less reliable in a few situations. Until you have seen it work on your own route, do not rely on it alone.
 
 ## The alert came late
 
@@ -26,6 +26,7 @@ Check these first:
 2. Notifications, sounds and Time Sensitive Notifications are allowed for Arrivato.
 3. The stop is switched on, and today is inside its usual times if you set any.
 4. No more than 20 stops are switched on.
+5. The stop did not alert in the last 10 minutes. It does not alert again that soon.
 
 **Try the alert** checks the first two for you.
 

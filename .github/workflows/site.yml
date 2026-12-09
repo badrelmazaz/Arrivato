@@ -57,6 +57,8 @@ jobs:
   deploy:
     name: Publish to GitHub Pages
     needs: build
+    # Started by hand from another branch, the workflow only builds.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

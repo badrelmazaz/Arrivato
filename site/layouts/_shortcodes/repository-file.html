@@ -10,8 +10,22 @@ does not exist yet.
 {{- $inner := .Inner -}}
 {{- $page := .Page -}}
 {{- with resources.Get (printf "repository/%s" $name) -}}
-  {{- /* The page has its own title, so the file's first heading is dropped. */ -}}
-  {{- $text := replaceRE `\A\s*# [^\n]*\n` "" .Content 1 -}}
+  {{- $text := .Content -}}
+  {{- /* The page has its own title, so the file's first heading is dropped.
+         A heading that says "(draft)" leaves a note, so the page does not
+         pass a draft off as final. */ -}}
+  {{- $heading := "" -}}
+  {{- with findRE `\A\s*# [^\n]*` $text 1 -}}{{- $heading = index . 0 -}}{{- end -}}
+  {{- $text = replaceRE `\A\s*# [^\n]*\n` "" $text 1 -}}
+  {{- /* hugo.yaml lets HTML through for the home page. These files must not
+         bring any: the changelog is written from pull request titles. Links
+         written as <https://...> become ordinary links, and every other "<"
+         is shown as text. Inside a code span it shows as "&lt;". */ -}}
+  {{- $text = replaceRE `<(https?://[^>\s]+)>` "[$1]($1)" $text -}}
+  {{- $text = replace $text "<" "&lt;" -}}
+  {{- if findRE `(?i)\(draft\)` $heading -}}
+    {{- $text = printf "**Draft.** This text is not final yet.\n\n%s" $text -}}
+  {{- end -}}
   {{- $text | $page.RenderString (dict "display" "block") -}}
 {{- else -}}
   {{- $inner | $page.RenderString (dict "display" "block") -}}
