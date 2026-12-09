@@ -82,8 +82,9 @@ These are free for public repositories only and are not set up yet:
 The full list and the checklist for going public are in
 [docs/repository-settings.md](docs/repository-settings.md).
 
-A release workflow (archive, sign, upload to App Store Connect) comes later,
-once there is a signing identity and an App Store account.
+A release workflow (archive, sign, upload to App Store Connect) comes later.
+Until then the owner archives and uploads from their own Mac. How signing is
+set up is in [docs/engineering.md](docs/engineering.md).
 
 ## Commits and pull requests
 
