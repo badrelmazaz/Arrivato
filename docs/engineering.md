@@ -35,13 +35,13 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - **Chosen:** the tasks in `mise.toml` (`mise tasks` lists them, `mise run <task>` runs one). mise already installs the tools, so the commands live next to the versions they need and there is one tool and one file.
 - **Replaced:** `just` 1.59.0 with a `justfile`, used at first. It worked, but it was a second tool to install for something mise does itself.
 - **Considered:** Make. Available everywhere, but its tab rules and implicit behaviour make it a poor command runner.
-- CI's Linux job runs the same tasks (`mise run secrets`, `mise run lint:workflows`). The macOS job calls `xcodebuild` directly: it needs nothing mise installs, picks its simulator by identifier and pipes the log through xcbeautify, so going through mise there would add an install step for no gain.
+- CI's Linux job runs the same tasks (`mise run secrets`, `mise run lint:scripts`, `mise run lint:docs`, `mise run lint:workflows`). The macOS job calls `xcodebuild` directly: it needs nothing mise installs, picks its simulator by identifier and pipes the log through xcbeautify, so going through mise there would add an install step for no gain.
 
 ### mise features in use
 
 | Feature | Where | Why |
 | --- | --- | --- |
-| `depends` | `lint`, `ci` | `lint` runs its four checks in parallel |
+| `depends` | `lint`, `ci` | `lint` runs its checks in parallel |
 | `usage` | `build`, `test` | A typed `--simulator` flag (default "iPhone 18 Pro", or `ARRIVATO_SIMULATOR`) and an optional test to run; `mise run test --help` documents them |
 | `confirm` | `settings:apply` | It changes the GitHub repository |
 | `timeout` | `test` | A hung simulator does not hang the terminal |
@@ -113,7 +113,7 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 ## Documentation: Markdown in the repository, checked by lychee
 
 - **Chosen:** every page is a Markdown file in this repository, read on GitHub. [README.md](README.md) in this folder lists them. Decisions about the app are one file each in [decisions/](decisions/README.md), after the MADR 4.0 template; choices of development tools stay on this page.
-- **Chosen:** lychee 0.24.2 for the links (`lychee.toml`). `mise run lint:docs` checks the links between the files and to their headings without the network, locally and in CI. `mise run lint:docs:web` also follows links to other websites; it is run by hand, because a website that is down or limits requests would fail a pull request that did nothing wrong.
+- **Chosen:** lychee 0.24.2 for the links (`lychee.toml`), checked on 9 December 2026. `mise run lint:docs` checks the links between the files and to their headings without the network, locally and in CI. `mise run lint:docs:web` also follows links to other websites; it is run by hand, because a website that is down or limits requests would fail a pull request that did nothing wrong.
 - **Considered:** a tool for the decision records (adr-tools, Log4brains). The records are a template and a folder; a generator for a handful of files is not needed.
 - **Considered:** a Markdown style checker. rumdl 0.4.1 is a single binary that would fit here, but it is pre-1.0; markdownlint-cli2 needs Node. Neither is added: no problem in these files has yet come from style.
 - **Considered:** a DocC website for the code. DocC documents a library's interface, and the app has none that anyone imports; building it needs a macOS runner. The `///` comments use DocC syntax, so Xcode shows them in Quick Help and a site can be built from them once shared code moves into a Swift package.

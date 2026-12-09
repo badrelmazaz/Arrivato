@@ -30,9 +30,9 @@ What the app needs can be done by iOS on the device, as [0003](0003-detect-arriv
 - Good: the privacy policy is a few sentences, and anyone can check it against the code.
 - Good: nothing to host or pay for, and the app keeps working if the project stops.
 - Bad: no sync between devices.
-- Bad: no crash or usage numbers. Problems are learned about from issue reports and from testing on real rides.
+- Bad: no crash or usage numbers. Problems are learned about only from issue reports and from testing by hand.
 - Bad: features that need a push from outside, such as starting a Live Activity when a geofence fires, are out of reach.
 
 ## More information
 
-The rule is enforced in review: [CONTRIBUTING.md](../../CONTRIBUTING.md) says a change that makes anything leave the phone must say so and update [PRIVACY.md](../../PRIVACY.md), and that analytics, accounts, ads or a server are not accepted. The one exception so far is in [0004](0004-find-stops-with-apple-maps-search.md).
+The rule is enforced in review: [CONTRIBUTING.md](../../CONTRIBUTING.md) says a change that makes anything leave the phone must say so and update [PRIVACY.md](../../PRIVACY.md), and that analytics, accounts, ads or a server are not accepted. The one outside party so far is Apple Maps, for the map and for stop search; see [0004](0004-find-stops-with-apple-maps-search.md).

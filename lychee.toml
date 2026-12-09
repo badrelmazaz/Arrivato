@@ -4,7 +4,7 @@
 #                            headings; no network, also run by CI
 #   mise run lint:docs:web   the same, plus links to other websites
 #
-# Options: https://lychee.cli.rs/usage/config/
+# Options: https://lychee.cli.rs/guides/config/
 
 # Also check that "#heading" parts of links lead to a heading.
 include_fragments = "anchor-only"

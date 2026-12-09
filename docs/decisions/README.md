@@ -22,6 +22,6 @@ Records 0002 to 0007 were written on 9 December 2026 for decisions made earlier.
 
 A record is not rewritten when the decision changes. Write a new record, and set the old one's status to `superseded by NNNN`.
 
-Choices of development tools (formatter, hooks, CI) are in [../engineering.md](../engineering.md), which predates this folder. A section moves here when it next changes.
+Choices of development tools (formatter, hooks, CI) are not recorded here. They stay in [../engineering.md](../engineering.md), one section per tool.
 
 The format follows the minimal [MADR 4.0](https://adr.github.io/madr/) template, a plain Markdown file, with shorter headings. There is no tool to install.

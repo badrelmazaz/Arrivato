@@ -36,4 +36,4 @@ Continuous tracking would cost battery all day for something that matters a few 
 
 ## More information
 
-`StopMonitor` registers the regions and reaches Core Location through `RegionWatcher`, so tests can stand in for it. The limits above are in the README for users. [feature-study.md](../feature-study.md) lists later ideas that work around them, such as a time-based warning.
+`StopMonitor` registers the regions and reaches Core Location through `RegionWatcher`, so tests can stand in for it. The limits on the number of stops, on lateness and underground are in the README for users, under "Known limits". [feature-study.md](../feature-study.md) lists later ideas that work around them, such as a time-based warning.

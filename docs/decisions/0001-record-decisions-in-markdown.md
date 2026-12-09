@@ -27,7 +27,7 @@ A file per decision keeps its date and can be marked as superseded without rewri
 
 - Good: the reasons are next to the code and are reviewed in the same pull request as the change.
 - Good: `AGENTS.md` can point agents at one folder before they propose a different approach.
-- Bad: there are two places for decisions until the sections of `engineering.md` have moved over.
+- Bad: there are two places for decisions: this folder for the app, and `engineering.md` for development tools.
 - Bad: records written after the fact, as 0002 to 0007 are, hold what is still known and not the full discussion.
 
 ## More information

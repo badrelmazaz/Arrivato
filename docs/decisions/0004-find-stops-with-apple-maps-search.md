@@ -28,11 +28,11 @@ MapKit needs no key, no account and no new third party: the map on screen alread
 ### Consequences
 
 - Good: no key, no dependency, no service to run.
-- Bad: this is the one place where something leaves the phone. The text typed and the rough area go to Apple, and [PRIVACY.md](../../PRIVACY.md) says so.
+- Bad: search sends something off the phone: the text typed and the rough area go to Apple. Apple Maps, which also draws the map, is the one outside party, and [PRIVACY.md](../../PRIVACY.md) says so.
 - Bad: Apple Maps finds stations by their local name. "Warszawa Centralna" is found; "Warsaw central" is not.
-- Bad: MapKit does not say whether a place is a tram, metro, train or bus stop. The app guesses the kind of transport from the name and the person can change it; the kind also sets the default alert distance.
+- Bad: MapKit does not say whether a place is a tram, metro, train or bus stop. For a public transport place the app guesses the kind from its name, and the person can change it; the kind also sets the default alert distance.
 - Bad: the app knows a stop only as a point. It does not know lines or the order of stops, so it cannot say "three stops to go".
 
 ## More information
 
-Open stop data stays an option for a later, line-aware version; see "Roadmap and gates" in [feature-study.md](../feature-study.md). `StopSearch` holds the MapKit calls.
+Open stop data stays an option for a later, line-aware version; see "Roadmap and gates" in [feature-study.md](../feature-study.md). `StopSearch` holds the MapKit search calls.
