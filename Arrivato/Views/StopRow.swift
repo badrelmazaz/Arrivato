@@ -48,7 +48,7 @@ struct StopRow: View {
     }
 
     private var iconStyle: AnyShapeStyle {
-        stop.isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)
+        stop.isEnabled ? AnyShapeStyle(stop.kind.tint) : AnyShapeStyle(.secondary)
     }
 
     private var summary: String {

@@ -51,7 +51,7 @@ struct StopListView: View {
                             message:
                                 "The iOS Simulator cannot notice arriving at a stop. Real alerts need an iPhone. You can still try the alert.",
                             systemImage: "exclamationmark.triangle.fill",
-                            tint: .orange
+                            tint: Color(.statusWarning)
                         )
                     }
                 }
@@ -77,7 +77,7 @@ struct StopListView: View {
                                 Button("Test alert", systemImage: "bell.badge") {
                                     demo = DemoTarget(name: stop.name, kind: stop.kind)
                                 }
-                                .tint(.orange)
+                                .tint(.accentColor)
                                 #if DEBUG
                                     // Starts a real, location-tracked ride as if the
                                     // geofence had just been entered. The simulator
