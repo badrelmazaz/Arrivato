@@ -48,8 +48,10 @@ struct Notifier {
         at date: Date? = nil, now: Date = .now
     ) {
         let content = Self.rideContent(stopID: stopID, name: name, isTest: isTest)
-        content.title = "\(name) is coming up"
-        content.body = distance.map { "About \($0) to go. Get ready." } ?? "Get ready to get off."
+        // The stop's name goes in the body, which wraps. A title is one line,
+        // and a long name would push the message itself out of view.
+        content.title = "Your stop is coming up"
+        content.body = distance.map { "\(name): about \($0) to go. Get ready." } ?? "\(name). Get ready to get off."
         content.sound = .default
         content.relevanceScore = 0.8
         center.add(
@@ -69,8 +71,8 @@ struct Notifier {
         keepFirst: Bool = false, now: Date = .now
     ) {
         let content = Self.rideContent(stopID: stopID, name: name, isTest: isTest)
-        content.title = "Get off now: \(name)"
-        content.body = "This is your stop."
+        content.title = "Get off now"
+        content.body = "\(name) is your stop."
         content.sound = Self.alertSound
         content.relevanceScore = 1
 

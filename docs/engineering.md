@@ -96,6 +96,12 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - A `CLAUDE.md` of any kind would switch that off: when both exist, Claude Code reads `CLAUDE.md` only, unless the user changes a setting on their own machine.
 - No `.agents/` folder: Claude Code does not read one, and nothing here needs it. Skills, if any are added, go in `.claude/skills/`.
 - With an older Claude Code the file is not loaded and nothing says so. `/memory` lists the instruction files a session has loaded.
+## Interface: system components, adaptive layout, Liquid Glass
+
+- **Chosen:** standard SwiftUI components first. Bars, sheets and lists pick up Liquid Glass on iOS 26 and later by themselves. The app adds glass in one place only: the "Choose on the map" button pinned above the keyboard in search (`safeAreaBar` with `.buttonStyle(.glass)`), with `safeAreaInset` on a bar material as the fallback on iOS 17 and 18. Apple asks for glass on the navigation layer, not on content.
+- Every screen is checked at the largest accessibility text size. Rows that sit side by side switch to stacked with `dynamicTypeSize.isAccessibilitySize` and `AnyLayout`; sizes that must follow the text use `@ScaledMetric`. Tap areas are at least 44 points.
+- **Review aids:** the agent skills that ship with Xcode 27.2 (SwiftUI, Dynamic Type, VoiceOver and contrast; `xcrun agent skills export`) and Paul Hudson's SwiftUI Pro (MIT). They are checklists for reviewing the views. Nothing from them is in the build.
+- **Considered:** Axiom, a larger skill collection with the most thorough Human Interface Guidelines reference. Not installed: it is a plugin with session hooks and bundled binaries, more than a checklist needs.
 
 ## Not adopted, and why
 

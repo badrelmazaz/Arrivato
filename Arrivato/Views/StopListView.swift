@@ -29,110 +29,100 @@ struct StopListView: View {
                     }
                 }
 
-                if monitor.authorization != .authorizedAlways {
+                if needsAlwaysPermission {
                     Section {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Allow location \"Always\"")
-                                .font(.headline)
-                            Text(
-                                "Arrivato can only warn you with the app closed if location access is set to Always. Your location never leaves this phone."
+                        VStack(alignment: .leading) {
+                            NoticeRow(
+                                title: "Allow location \"Always\"",
+                                message:
+                                    "Arrivato can only warn you with the app closed if location access is set to Always. Your location never leaves this phone.",
+                                systemImage: "location.fill"
                             )
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            Button("Continue") { Task { await monitor.requestPermissions() } }
+                            Button("Continue", action: requestPermissions)
                                 .buttonStyle(.borderedProminent)
                         }
-                        .padding(.vertical, 4)
                     }
                 }
 
                 if !StopMonitor.canWatchStops {
                     Section {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("This device cannot watch stops")
-                                    .font(.headline)
-                                Text(
-                                    "The iOS Simulator cannot notice arriving at a stop. Real alerts need an iPhone. You can still try the alert."
-                                )
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                        }
-                    }
-                }
-
-                Section {
-                    ForEach(stops) { stop in
-                        Button {
-                            editing = stop
-                        } label: {
-                            StopRow(stop: stop)
-                        }
-                        .tint(.primary)
-                        .swipeActions(edge: .leading) {
-                            Button("Test alert", systemImage: "bell.badge") {
-                                demo = DemoTarget(name: stop.name, kind: stop.kind)
-                            }
-                            .tint(.orange)
-                            #if DEBUG
-                                // Starts a real, location-tracked ride as if the
-                                // geofence had just been entered. The simulator
-                                // does not report geofence entries itself.
-                                Button("Simulate arrival", systemImage: "location.viewfinder") {
-                                    rides.start(for: stop)
-                                }
-                                .tint(.gray)
-                            #endif
-                        }
-                        .contextMenu {
-                            Button("Test alert", systemImage: "bell.badge") {
-                                demo = DemoTarget(name: stop.name, kind: stop.kind)
-                            }
-                            #if DEBUG
-                                Button("Simulate arrival", systemImage: "location.viewfinder") {
-                                    rides.start(for: stop)
-                                }
-                            #endif
-                        }
-                    }
-                    .onDelete(perform: delete)
-                } footer: {
-                    if stops.filter(\.isEnabled).count > StopMonitor.maxRegions {
-                        Text(
-                            "iOS can watch at most \(StopMonitor.maxRegions) stops at once. Only the first \(StopMonitor.maxRegions) enabled stops are active."
+                        NoticeRow(
+                            title: "This device cannot watch stops",
+                            message:
+                                "The iOS Simulator cannot notice arriving at a stop. Real alerts need an iPhone. You can still try the alert.",
+                            systemImage: "exclamationmark.triangle.fill",
+                            tint: .orange
                         )
                     }
                 }
 
-                if !stops.isEmpty {
+                if stops.isEmpty {
+                    // Among the notices the empty state is a row; alone it is centred (see the overlay).
+                    if hasNotices {
+                        Section {
+                            EmptyStopsView(onAdd: addStop, onTryAlert: tryAlert)
+                                .listRowBackground(Color.clear)
+                        }
+                    }
+                } else {
                     Section {
-                        Button("Try the alert", systemImage: "bell.badge") { demo = DemoTarget() }
+                        ForEach(stops) { stop in
+                            Button {
+                                editing = stop
+                            } label: {
+                                StopRow(stop: stop)
+                            }
+                            .tint(.primary)
+                            .swipeActions(edge: .leading) {
+                                Button("Test alert", systemImage: "bell.badge") {
+                                    demo = DemoTarget(name: stop.name, kind: stop.kind)
+                                }
+                                .tint(.orange)
+                                #if DEBUG
+                                    // Starts a real, location-tracked ride as if the
+                                    // geofence had just been entered. The simulator
+                                    // does not report geofence entries itself.
+                                    Button("Simulate arrival", systemImage: "location.viewfinder") {
+                                        rides.start(for: stop)
+                                    }
+                                    .tint(.gray)
+                                #endif
+                            }
+                            .contextMenu {
+                                Button("Test alert", systemImage: "bell.badge") {
+                                    demo = DemoTarget(name: stop.name, kind: stop.kind)
+                                }
+                                #if DEBUG
+                                    Button("Simulate arrival", systemImage: "location.viewfinder") {
+                                        rides.start(for: stop)
+                                    }
+                                #endif
+                            }
+                        }
+                        .onDelete(perform: delete)
+                    } footer: {
+                        if stops.count(where: \.isEnabled) > StopMonitor.maxRegions {
+                            Text(
+                                "iOS can watch at most \(StopMonitor.maxRegions) stops at once. Only the first \(StopMonitor.maxRegions) enabled stops are active."
+                            )
+                        }
+                    }
+
+                    Section {
+                        Button("Try the alert", systemImage: "bell.badge", action: tryAlert)
                     } footer: {
                         Text("See and hear what Arrivato does when your stop is near. No travel needed.")
                     }
                 }
             }
             .overlay {
-                if stops.isEmpty {
-                    ContentUnavailableView {
-                        Label("No stops yet", systemImage: "tram.fill")
-                    } description: {
-                        Text("Add the stop where you get off and Arrivato will remind you when you get close.")
-                    } actions: {
-                        Button("Try the alert", systemImage: "bell.badge") { demo = DemoTarget() }
-                    }
+                if stops.isEmpty, !hasNotices {
+                    EmptyStopsView(onAdd: addStop, onTryAlert: tryAlert)
                 }
             }
             .navigationTitle("Arrivato")
             .toolbar {
-                Button("Add stop", systemImage: "plus") {
-                    stopCountBeforeAdding = stops.count
-                    isAdding = true
-                }
+                Button("Add stop", systemImage: "plus", action: addStop)
             }
             .sheet(isPresented: $isAdding, onDismiss: stopAdded) {
                 AddStopView()
@@ -160,6 +150,26 @@ struct StopListView: View {
         }
     }
 
+    private var needsAlwaysPermission: Bool { monitor.authorization != .authorizedAlways }
+
+    /// Something is shown above the stops: a ride, or a notice.
+    private var hasNotices: Bool {
+        rides.ride?.isTest == false || needsAlwaysPermission || !StopMonitor.canWatchStops
+    }
+
+    private func addStop() {
+        stopCountBeforeAdding = stops.count
+        isAdding = true
+    }
+
+    private func tryAlert() {
+        demo = DemoTarget()
+    }
+
+    private func requestPermissions() {
+        Task { await monitor.requestPermissions() }
+    }
+
     private func delete(at offsets: IndexSet) {
         for index in offsets { context.delete(stops[index]) }
         resync()
@@ -184,35 +194,6 @@ private struct DemoTarget: Identifiable {
     let id = UUID()
     var name = AlertDemo.sampleStopName
     var kind = TransportKind.other
-}
-
-private struct StopRow: View {
-    let stop: Stop
-
-    var body: some View {
-        HStack {
-            Image(systemName: stop.kind.symbolName)
-                .foregroundStyle(stop.isEnabled ? Color.accentColor : .secondary)
-                .frame(width: 30)
-                .accessibilityLabel(stop.kind.displayName)
-            VStack(alignment: .leading) {
-                Text(stop.name).font(.body)
-                Text(summary).font(.caption).foregroundStyle(.secondary)
-            }
-            if !stop.isEnabled {
-                Spacer()
-                Image(systemName: "bell.slash")
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Alerts off")
-            }
-        }
-    }
-
-    private var summary: String {
-        let distance = "\(DistanceFormat.text(stop.radius)) before"
-        guard stop.usesSchedule else { return "\(distance) · any time" }
-        return "\(distance) · \(ScheduleFormat.time(stop.startMinute)) to \(ScheduleFormat.time(stop.endMinute))"
-    }
 }
 
 enum DistanceFormat {
