@@ -1,6 +1,8 @@
 # Arrivato
 
 [![CI](https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/badrelmazaz/Arrivato/badge)](https://scorecard.dev/viewer/?uri=github.com/badrelmazaz/Arrivato)
+[![Licence: MPL 2.0](https://img.shields.io/badge/licence-MPL%202.0-blue)](LICENSE)
 
 A free, open-source iOS app that reminds you to get off at your stop. Save the
 stops where you get off the tram, train, or metro, optionally with the days and

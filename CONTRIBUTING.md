@@ -41,11 +41,10 @@ Development is trunk-based.
 - Every change reaches `main` through a pull request that passes CI, merged as one squashed commit.
 - Releases are tags named `vX.Y.Z`, created when a release pull request is merged. See [Releasing](#releasing).
 
-The rules for `main` and for release tags are kept in `.github/rulesets/`.
-GitHub only enforces them on public repositories (or with a paid plan). Until
-then the pre-push hook and a CI check enforce the same rules.
-[docs/repository-settings.md](docs/repository-settings.md) lists every setting
-and its state; `mise run settings:check` reports it live.
+GitHub enforces this with two rulesets, kept in `.github/rulesets/`: nobody,
+the owner included, can push to `main`, merge without the required checks, or
+move a release tag. [docs/repository-settings.md](docs/repository-settings.md)
+lists every setting and its state; `mise run settings:check` reports it live.
 
 ## Continuous integration
 
@@ -71,16 +70,11 @@ fix exists. Actions are pinned to a commit, for which GitHub raises no
 security alerts, so a fixed action arrives with the monthly check.
 
 
-### To switch on when the repository is public
+### Security checks on GitHub
 
-These are free for public repositories only and are not set up yet:
-
-- the rulesets, secret scanning with push protection, private vulnerability
-  reporting, auto-merge, fork approval and CodeQL (`mise run settings:apply`);
-- the OpenSSF Scorecard workflow, which is present but skipped while private.
-
-The full list and the checklist for going public are in
-[docs/repository-settings.md](docs/repository-settings.md).
+Besides CI, GitHub scans every push for secrets and blocks one that contains a
+known kind of secret, CodeQL analyses the workflows and scripts, and the
+OpenSSF Scorecard rates the repository's practices once a week.
 
 A release workflow (archive, sign, upload to App Store Connect) comes later,
 once there is a signing identity and an App Store account.

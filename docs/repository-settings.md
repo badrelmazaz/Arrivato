@@ -1,63 +1,61 @@
 # Repository settings
 
-What the GitHub repository is meant to look like, what is in place today, and what waits for the repository to be public. Audited on 7 December 2026 by reading each setting through the GitHub API.
+What the GitHub repository is meant to look like and what is in place. Last audited on 8 December 2026 by reading each setting back through the GitHub API.
 
 `scripts/github-settings.py --check` reports the current state at any time; `--apply` sets what differs (`mise run settings:check`, `mise run settings:apply`).
 
-## Why some things wait
+The repository has been public since 7 December 2026. Until then GitHub's free plan refused rulesets, secret scanning, private vulnerability reporting, code scanning, auto-merge and approval for outside contributors' workflows; all of them were switched on the same day.
 
-The repository is private on GitHub's free plan. On that plan GitHub refuses rulesets and branch protection ("Upgrade to GitHub Pro or make this repository public"), secret scanning, private vulnerability reporting, code scanning, auto-merge and approval for fork pull requests. All of them are free once the repository is public.
-
-Until then the same rules are kept locally: a pre-push hook refuses pushes to `main`, unsigned commits and commits with a private email, and CI fails a pull request whose commits are not verified.
+A pre-push git hook still refuses pushes to `main`, unsigned commits and commits with a private email. GitHub would refuse them too; the hook says so before anything leaves the machine.
 
 ## Audit
 
 | Practice | State | Status |
 | --- | --- | --- |
 | **Branches and merging** | | |
-| `main` protected: no direct or force pushes, no deletion | Ruleset saved in `.github/rulesets/main.json` | Needs public |
-| Changes only through pull requests | Same ruleset; local pre-push hook meanwhile | Needs public |
-| Signed commits required | Same ruleset; pre-push hook and CI check meanwhile | Needs public |
-| Required status checks ("Required checks", "Pull request title") | Same ruleset | Needs public |
+| `main` protected: no direct or force pushes, no deletion | Ruleset "Protect main", from `.github/rulesets/main.json` | Applied |
+| Changes only through pull requests | Same ruleset | Applied |
+| Signed commits required | Same ruleset; CI also checks the commits of a pull request | Applied |
+| Required status checks ("Required checks", "Pull request title") | Same ruleset | Applied |
 | Branch must be up to date before merging | Not required: with one maintainer and squash merges it only adds re-runs. Revisit when there are regular contributors | Decided against |
-| Review conversations resolved before merging | Same ruleset | Needs public |
-| Stale approvals dismissed on a new push | Same ruleset (no approvals are required yet) | Needs public |
-| Squash is the only merge method, also in the ruleset | Same ruleset; already the only method in the repository settings | Needs public |
+| Review conversations resolved before merging | Same ruleset | Applied |
+| Stale approvals dismissed on a new push | Same ruleset (no approvals are required yet) | Applied |
+| Squash is the only merge method, also in the ruleset | Same ruleset; already the only method in the repository settings | Applied |
 | Pull request title follows Conventional Commits | `.github/workflows/pr-title.yml` | Applied |
-| Nobody may bypass the rules, the owner included | Same ruleset (no bypass list). The owner can still merge their own pull requests: no approval is required | Needs public |
-| Linear history | Same ruleset; squash is the only merge method | Needs public |
-| Release tags `v*` cannot be moved or deleted | `.github/rulesets/release-tags.json` | Needs public |
+| Nobody may bypass the rules, the owner included | Same ruleset (no bypass list). The owner can still merge their own pull requests: no approval is required | Applied |
+| Linear history | Same ruleset; squash is the only merge method | Applied |
+| Release tags `v*` cannot be moved or deleted | `.github/rulesets/release-tags.json` | Applied |
 | Squash merge only; the commit takes the pull request's title and lists the squashed commits | On | Applied |
 | Branches deleted after merge | On | Applied |
 | "Update branch" button on pull requests | On | Applied |
-| Auto-merge | Refused on this plan | Needs public |
+| Auto-merge | Allowed | Applied |
 | **Actions** | | |
 | Workflow token read-only by default | On | Applied |
 | Actions may not create or approve pull requests | On | Applied |
 | Only GitHub's own actions plus a named allowlist | On | Applied |
 | Actions must be pinned to a commit | On | Applied |
 | Logs and artifacts kept 14 days (was 90) | On | Applied |
-| Outside contributors' workflows wait for approval | Refused on a private repository | Needs public |
+| Outside contributors' workflows wait for approval | On, for every outside contributor | Applied |
 | No secrets or variables defined | None | Applied |
 | No `pull_request_target`, no untrusted text in `run:` | Checked by zizmor in CI | Applied |
 | **Security** | | |
 | Dependabot alerts | On | Applied |
 | Dependabot security updates | On | Applied |
 | Dependabot version updates, monthly and grouped | `.github/dependabot.yml` | Applied |
-| Secret scanning and push protection | Not offered on this plan | Needs public |
+| Secret scanning and push protection | On | Applied |
 | Secret scan of the full history in CI (Betterleaks) | In `ci.yml` | Applied |
-| Private vulnerability reporting | Not offered on a private repository | Needs public |
-| Code scanning (CodeQL default setup) | Not offered on this plan | Needs public |
-| OpenSSF Scorecard | Workflow present, skipped while private | Needs public |
+| Private vulnerability reporting | On | Applied |
+| Code scanning (CodeQL default setup) | On for the workflows and the scripts. Not for Swift: CodeQL's automatic build does not understand this Xcode project format yet | Applied in part |
+| OpenSSF Scorecard | Runs on every push to `main` and weekly. First score: 6.5 of 10; see below | Applied |
 | **Community files** | | |
 | README, LICENSE (MPL-2.0), CONTRIBUTING, SECURITY | Present | Applied |
 | Issue forms and pull request template | Present | Applied |
 | CODEOWNERS | `* @badrelmazaz` | Applied |
-| Code of conduct | None | Skipped: needs a contact address the owner is happy to publish |
+| Code of conduct, support notes | From the owner's account-wide defaults in `badrelmazaz/.github` | Applied |
 | Description and topics | Set | Applied |
 | Homepage | None yet | Not applicable until there is a website or App Store page |
 | Labels for Dependabot | Created | Applied |
-| Immutable releases: the tag and the files of a published release cannot be changed | In the settings tool; run `mise run settings:apply` once this is merged | To apply |
+| Immutable releases: the tag and the files of a published release cannot be changed | On | Applied |
 | Wiki, Projects, Discussions | Off | Applied |
 | **Access** | | |
 | Collaborators | Only the owner | Applied |
@@ -74,23 +72,27 @@ These belong to the owner's GitHub account, not to the repository, and no tool c
 
 The repository can only confirm the second from the outside: every commit on `main` carries a no-reply address, which CI checks on each pull request.
 
-## Going public
+## The Scorecard result
 
-Decided: the repository goes public once pull requests #1 to #3 are merged and the checks below hold. Do not flip the switch before every line is ticked.
+OpenSSF Scorecard gave 6.5 of 10 on its first run. Ten of its checks score 10 (pinned dependencies, token permissions, no dangerous workflows, no binaries, a security policy, a licence, a dependency update tool, CI tests, no known vulnerabilities). The low ones describe a young project with one maintainer rather than something to repair:
 
-- [ ] Pull requests #1, #2 and #3 are merged into `main`.
-- [ ] `mise run secrets` (Betterleaks, full history) reports no leaks, and a second scanner agrees.
-- [ ] No private email in any commit on any pushed branch (`git log --all --format='%ae %ce'`), in trailers, or in files.
-- [ ] No private data in the tree: local paths, device identifiers, team IDs, screenshots.
-- [ ] No private data in the titles, descriptions and comments of pull requests and issues, or in the repository description: they become public too.
-- [ ] Every remote branch is either merged or wanted; stale ones deleted.
-- [ ] README, LICENSE, SECURITY.md and CONTRIBUTING.md read correctly for an outside reader.
-- [ ] The account settings above are in place.
-- [ ] No Actions secrets are defined and no workflow uses `pull_request_target`.
+| Check | Score | Why | What would raise it |
+| --- | --- | --- | --- |
+| Code-Review | 0 | No change was approved by a second person | A second maintainer |
+| Maintained | 0 | The repository is younger than 90 days | Time |
+| Branch-Protection | 3 | No approving review is required, because there is nobody to give one | A second maintainer |
+| Contributors | 3 | One contributor | Contributors |
+| SAST | 5 | Code scanning does not cover every commit, and not Swift | CodeQL for Swift, once it can build the project |
+| Fuzzing | 0 | No fuzzing | Not planned for an app with no parser or network protocol of its own |
+| CII-Best-Practices | 0 | No OpenSSF Best Practices badge | The owner filling in the self-assessment at <https://www.bestpractices.dev> |
 
-Then:
+## How the repository went public
 
-1. `gh repo edit badrelmazaz/Arrivato --visibility public --accept-visibility-change-consequences`
-2. `mise run settings:apply`, then `mise run settings:check` until it reports nothing to change.
-3. Confirm a direct push to `main` and an unsigned commit are both rejected.
-4. Confirm CI passes on the next pull request. The Scorecard workflow runs on the next push to `main` and then weekly.
+Kept as a record of what was checked on 7 December 2026, before the visibility was changed:
+
+- The full history of every branch and of every pull request was scanned for secrets (Betterleaks and a pattern search): nothing.
+- Every author and committer address in every commit was a GitHub no-reply address.
+- No local paths, device identifiers, team identifiers or screenshots in the tree; no private data in pull request titles, descriptions or comments.
+- No Actions secrets or variables were defined, and no workflow used `pull_request_target`.
+
+Afterwards the settings tool applied everything in the table above and read it back, and `mise run settings:check` reported nothing left to change.

@@ -20,7 +20,7 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 
 - **Chosen:** Betterleaks 1.10.1, run on staged changes by the pre-commit hook and on the full history in CI.
 - **Considered:** Gitleaks 8.30.1. Its last release was in March 2026 and its authors now develop Betterleaks, which keeps the same commands and configuration.
-- **Considered:** GitHub secret scanning with push protection. Better, because it blocks the push on GitHub's side, but not offered on a free private repository. It is switched on by `scripts/github-settings.py` once the repository is public.
+- **Also on:** GitHub secret scanning with push protection, which blocks a push on GitHub's side. Betterleaks stays because it runs earlier, before a commit exists, and because it scans the whole history in CI.
 - A false positive is silenced with a `.betterleaksignore` entry, reviewed in the pull request like any other change.
 
 ## Git hooks: lefthook
@@ -28,7 +28,7 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - **Chosen:** lefthook 2.3.1, configured in `lefthook.yml`. A single binary, fast, plain YAML.
 - **Considered:** prek 0.6.0, a Rust rewrite of pre-commit. Promising but pre-1.0, and its hook ecosystem assumes Python tooling this project does not use.
 - Hooks are quick and only look at what is being committed or pushed. CI repeats these checks, so skipping a hook (`LEFTHOOK=0`) cannot land unchecked code.
-- The pre-push hook stands in for GitHub's branch rules while those cannot be enforced: no pushes to `main`, no unsigned commits, no private email.
+- The pre-push hook checks what GitHub's rules for `main` would refuse (a push to `main`, an unsigned commit) and one thing they do not check, a private email address, before anything leaves the machine.
 
 ## Task runner: mise tasks
 
@@ -74,12 +74,12 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - actionlint 1.7.12 catches mistakes in workflow syntax and expressions. zizmor 1.33.1 audits workflows for unsafe patterns (unpinned actions, excessive permissions, script injection).
 - Both run in CI when a workflow changes and in `mise run lint`.
 - ShellCheck 0.11.0 checks the scripts in `scripts/` (`mise run lint:scripts`) and, through actionlint, the shell inside the workflows. It is pinned like the other tools so a laptop reports what CI reports; before, actionlint only found it on GitHub's runner and a style finding surfaced there first.
-- **Considered:** `step-security/harden-runner`. Its free tier covers public repositories only, so it is not used.
+- **Considered:** `step-security/harden-runner`, which watches what a job does on the runner. Its free tier covers public repositories, which this now is. Not adopted yet: it is one more third-party action in every job, and the jobs here have a read-only token and no secrets to protect.
 
 ## CI design
 
 - GitHub's `xcode-27` runner with Xcode 27.2 selected explicitly.
-- A first job sorts the changed files so documentation changes do not start the macOS job. On a private repository macOS minutes count tenfold against 2,000 free minutes a month.
+- A first job sorts the changed files so documentation changes do not start the macOS job. Minutes are free for a public repository, but the macOS runners it gets are slow: building and testing takes seven to eight minutes there against one and a half on the runners a private repository gets, and a runner is sometimes not available for twenty minutes.
 - One "Required checks" job reports the overall result, so a skipped job never leaves a pull request waiting.
 - No permissions at workflow level; each job asks for what it needs. Actions are pinned to commit SHAs; Dependabot proposes updates monthly, a week after release.
 - Logs are rendered with xcbeautify, which is already on the runner.
@@ -87,7 +87,7 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 ### Caching
 
 - **In place:** the mise tool cache, through `jdx/mise-action`.
-- **Not adopted:** caching Xcode build output. The whole macOS job takes about 1 min 45 s, of which compiling this small app is a fraction; restoring and saving a cache costs a similar amount, and cached DerivedData on hosted runners is known to be unreliable. Revisit when the job passes five minutes or the first Swift package is added.
+- **Not adopted yet:** caching Xcode build output. When this was decided the macOS job took under two minutes. On the slower runners of a public repository it takes seven to eight, most of it compiling, so a cache is worth trying now; cached DerivedData on hosted runners has a reputation for being unreliable, which is why it needs a trial and not just a setting.
 
 ## Instructions for coding agents: AGENTS.md only
 
@@ -104,6 +104,6 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 | SwiftLint | Overlaps with swift-format; revisit for specific rules |
 | Periphery | Archived |
 | prek | Pre-1.0; no advantage here over lefthook |
-| harden-runner | Free only on public repositories |
-| DerivedData cache | Job is short; cache is unreliable on hosted runners |
-| CodeQL workflow file | CodeQL default setup is switched on by the settings tool instead, once public |
+| harden-runner | Possible now; little to protect in jobs with a read-only token and no secrets |
+| DerivedData cache | Worth a trial now that the job takes seven to eight minutes |
+| CodeQL for Swift | Default setup covers the workflows and scripts; its automatic build fails on this Xcode project format ("no Swift target"), so Swift needs a hand-written workflow with its own build step |
