@@ -1,0 +1,17 @@
+# Link check for the documentation, run by lychee.
+#
+#   mise run lint:docs       links between the Markdown files and to their
+#                            headings; no network, also run by CI
+#   mise run lint:docs:web   the same, plus links to other websites
+#
+# Options: https://lychee.cli.rs/usage/config/
+
+# Also check that "#heading" parts of links lead to a heading.
+include_fragments = "anchor-only"
+no_progress = true
+
+# Only checked by lint:docs:web.
+exclude = [
+  # Answers "not found" unless you are signed in to GitHub.
+  '^https://github\.com/badrelmazaz/Arrivato/security/advisories/new$',
+]
