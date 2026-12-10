@@ -29,15 +29,25 @@ struct StopListView: View {
                     }
                 }
 
-                if needsAlwaysPermission {
+                if let permissionCard {
                     Section {
                         VStack(alignment: .leading) {
-                            NoticeRow(
-                                title: "Allow location \"Always\"",
-                                message:
-                                    "Arrivato can only warn you with the app closed if location access is set to Always. Your location never leaves this phone.",
-                                systemImage: "location.fill"
-                            )
+                            switch permissionCard {
+                            case .location:
+                                NoticeRow(
+                                    title: "Allow location \"Always\"",
+                                    message:
+                                        "Arrivato can only warn you with the app closed if location access is set to Always. Your location never leaves this phone.",
+                                    systemImage: "location.fill"
+                                )
+                            case .notifications:
+                                NoticeRow(
+                                    title: "Allow notifications",
+                                    message:
+                                        "The alert reaches you as a notification. Without it Arrivato has no way to tell you that your stop is near.",
+                                    systemImage: "bell.badge.fill"
+                                )
+                            }
                             Button("Continue", action: requestPermissions)
                                 .buttonStyle(.borderedProminent)
                         }
@@ -150,11 +160,14 @@ struct StopListView: View {
         }
     }
 
-    private var needsAlwaysPermission: Bool { monitor.authorization != .authorizedAlways }
+    /// The permission still to ask for, if any: location first, then notifications.
+    private var permissionCard: PermissionCard? {
+        PermissionCard.needed(location: monitor.authorization, notificationsUndecided: monitor.notificationsUndecided)
+    }
 
     /// Something is shown above the stops: a ride, or a notice.
     private var hasNotices: Bool {
-        rides.ride?.isTest == false || needsAlwaysPermission || !StopMonitor.canWatchStops
+        rides.ride?.isTest == false || permissionCard != nil || !StopMonitor.canWatchStops
     }
 
     private func addStop() {

@@ -32,6 +32,11 @@ struct Notifier {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
+    /// True until the user has answered the notification prompt.
+    static func isAuthorizationUndecided() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined
+    }
+
     /// Adds the "Got it" and "Snooze" buttons. Both work without opening the app.
     static func registerCategory() {
         let gotIt = UNNotificationAction(identifier: gotItAction, title: "Got it")
