@@ -10,6 +10,12 @@
 </p>
 
 <p align="center">
+  <a href="https://badrelmazaz.github.io/Arrivato/">Website and help</a> ·
+  <a href="PRIVACY.md">Privacy</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml"><img src="https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/badrelmazaz/Arrivato"><img src="https://api.securityscorecards.dev/projects/github.com/badrelmazaz/Arrivato/badge" alt="OpenSSF Scorecard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MPL%202.0-blue" alt="Licence: MPL 2.0"></a>
@@ -46,10 +52,8 @@ No account, no server, no tracking. Your stops and your location stay on your
 phone. iOS watches for your stops, and the app follows your position only
 during a ride, from the moment you get near your stop until you get off. The
 only thing sent anywhere is a search for a stop by name, which Apple Maps
-answers. [PRIVACY.md](PRIVACY.md) has the details.
-
-Help, the privacy policy and support are on the website:
-<https://badrelmazaz.github.io/Arrivato/>.
+answers. [PRIVACY.md](PRIVACY.md) has the details, and help and support are on
+the [website](https://badrelmazaz.github.io/Arrivato/).
 
 ## Status
 
