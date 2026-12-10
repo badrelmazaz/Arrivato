@@ -15,7 +15,7 @@ layout: hextra-home
 
 <div class="hx:mb-12">
 {{< hextra/hero-subtitle >}}
-  Arrivato reminds you when your tram, train or metro stop is coming up. <br class="hx:sm:block hx:hidden" />Everything stays on your iPhone.
+  Arrivato reminds you when your tram, train or metro stop is coming up. <span class="hx:sm:block">Everything stays on your iPhone.</span>
 {{< /hextra/hero-subtitle >}}
 </div>
 

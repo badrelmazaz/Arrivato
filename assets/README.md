@@ -4,7 +4,7 @@ The Arrivato mark and the pictures that show the app, in one place.
 
 | File | What it is | Used by |
 | --- | --- | --- |
-| `logo.svg` | The mark on its teal square: a white letter A with an amber dot, a stop, for its crossbar. | The top of the README. |
+| `logo.svg` | The mark on its teal square: a white letter A with an amber dot, a stop, for its crossbar. | The top of the README, and the website in `site/` as its icon and next to its name. |
 | `social-preview.svg` | The mark on a 1280 by 640 teal card. | The source of the picture below. |
 | `social-preview.png` | The same card as a picture. | Uploaded by hand under the repository's Settings, General, Social preview. GitHub shows it when the repository link is shared. |
 

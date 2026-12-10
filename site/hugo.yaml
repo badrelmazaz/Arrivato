@@ -42,6 +42,10 @@ module:
       target: assets/repository/PRIVACY.md
     - source: ../CHANGELOG.md
       target: assets/repository/CHANGELOG.md
+    # The mark, kept once in assets/ at the top of the repository. It is the
+    # site's icon and the picture next to the name in the bar at the top.
+    - source: ../assets/logo.svg
+      target: static/logo.svg
 
 outputs:
   # llms.txt: a plain-text list of the pages, for AI tools.
@@ -91,7 +95,11 @@ params:
   description: Arrivato is a free, open-source iPhone app that reminds you to get off at your tram, train or metro stop. Everything stays on your phone.
   navbar:
     displayTitle: true
-    displayLogo: false
+    displayLogo: true
+    logo:
+      path: logo.svg
+      width: 24
+      height: 24
   footer:
     enable: true
     displayCopyright: true

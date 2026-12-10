@@ -64,10 +64,10 @@ jobs:
           workflows=false
           site=false
           while IFS= read -r file; do
-            # What the website is built from: its own folder, the two files it
-            # shows from the top of the repository, and the tool versions.
+            # What the website is built from: its own folder, the files it
+            # takes from the rest of the repository, and the tool versions.
             case "$file" in
-              site/* | PRIVACY.md | CHANGELOG.md | mise.toml | mise.lock) site=true ;;
+              site/* | PRIVACY.md | CHANGELOG.md | assets/logo.svg | mise.toml | mise.lock) site=true ;;
             esac
             # What the UI tests exercise: the screens, the app's start-up and
             # the tests themselves.
