@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" width="120" height="120" alt="The Arrivato app icon: a white letter A on teal, with an amber dot for its crossbar">
+</p>
+
 # Arrivato
 
 [![CI](https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml)

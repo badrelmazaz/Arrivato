@@ -105,7 +105,8 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 
 ## App icon and colours
 
-- **Chosen:** an Icon Composer document, `Arrivato/AppIcon.icon`, the format Xcode 26 introduced. One vector layer on a gradient. iOS renders the default, dark, clear and tinted variants from it, and the asset compiler writes flat PNG icons for iOS 17 and 18. Preview a variant with `ictool`, which is inside Icon Composer in Xcode.
+- **Chosen:** an Icon Composer document, `Arrivato/AppIcon.icon`, the format Xcode 26 introduced. The mark is a letter A with an amber dot, a stop, for its crossbar: two vector layers on a teal gradient. iOS renders the default, dark, clear and tinted variants from it, and the asset compiler writes flat PNG icons for iOS 17 and 18. Preview a variant with `ictool`, which is inside Icon Composer in Xcode.
+- The same shapes, flattened, are `docs/assets/logo.svg`, the logo in the README. It is a separate file because GitHub cannot draw an `.icon` document. Change both together.
 - **Considered:** an `AppIcon` image set in the asset catalog. It needs one bitmap per variant and gets no Liquid Glass treatment.
 - Colours are colour sets in `Arrivato/Assets.xcassets`, each with a light and a dark value, used through the generated symbols (`Color(.kindTram)`). Every value has at least 4.5:1 contrast on the list backgrounds, computed with the WCAG 2.1 formula. The system green and orange are about 2.2:1 on white, so the status icons use darker values in light mode.
 - The accent colour and the icon are set by two build settings on the app target, written with `xcrun xcodeproj setting set`.
