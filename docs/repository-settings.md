@@ -61,7 +61,7 @@ A pre-push git hook still refuses pushes to `main`, unsigned commits and commits
 | **Access** | | |
 | Collaborators | Only the owner | Applied |
 | Deploy keys, webhooks | None | Applied |
-| Environments | None yet. The "Website" workflow publishes to `github-pages`, which appears with the first publication | To check once the website is published |
+| Environments | One, `github-pages`, which GitHub created with the first publication of the website. Only the `main` branch may deploy to it. No required reviewers, no wait timer, no secrets or variables | Checked on 11 December 2026 |
 
 ## Account settings
 
