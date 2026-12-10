@@ -7,6 +7,7 @@ The Arrivato mark and the pictures that show the app, in one place.
 | `logo.svg` | The mark on its teal square: a white letter A with an amber dot, a stop, for its crossbar. | The top of the README, and the website in `site/` as its icon and next to its name. |
 | `social-preview.svg` | The mark on a 1280 by 640 teal card. | The source of the picture below. |
 | `social-preview.png` | The same card as a picture. | Uploaded by hand under the repository's Settings, General, Social preview. GitHub shows it when the repository link is shared. |
+| `screenshots/*.png` | Three screens of the app: the stops, a new stop, and the "Get off now" alert. | The README. Taken in the iPhone 18 Pro simulator, with made-up stop names. |
 
 The app's own icon is not here. Xcode builds it from `Arrivato/AppIcon.icon`, an Icon Composer document, and it has to stay inside the app folder. It is drawn from the same two shapes as `logo.svg`:
 
