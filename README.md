@@ -80,14 +80,16 @@ Run the unit tests in Xcode with Product > Test, or from Terminal:
   how one is made.
 
 - `mise run setup` installs the pinned tools and the git hooks; `mise tasks`
-  lists the tasks (`build`, `test`, `test:ui`, `lint`, `format`, `secrets`,
-  `ci`).
+  lists the tasks (`build`, `test`, `test:ui`, `lint`, `lint:docs`, `format`,
+  `secrets`, `ci`).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the details and
-[SECURITY.md](SECURITY.md) for reporting security problems. Tool choices are
-explained in [docs/engineering.md](docs/engineering.md), repository settings in
-[docs/repository-settings.md](docs/repository-settings.md), and planned
-features in [docs/feature-study.md](docs/feature-study.md).
+[SECURITY.md](SECURITY.md) for reporting security problems.
+[docs/README.md](docs/README.md) lists all the documentation: why the app
+works the way it does ([docs/decisions/](docs/decisions/README.md)), tool
+choices ([docs/engineering.md](docs/engineering.md)), repository settings
+([docs/repository-settings.md](docs/repository-settings.md)) and planned
+features ([docs/feature-study.md](docs/feature-study.md)).
 
 ## License
 

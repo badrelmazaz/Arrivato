@@ -13,7 +13,7 @@ You need a Mac with Xcode 27.2 and [mise](https://mise.jdx.dev), which installs 
     mise run setup              # installs the pinned tools and the git hooks
     open Arrivato.xcodeproj
 
-`mise tasks` lists the common tasks: `build`, `test`, `coverage`, `test:ui`, `lint`, `format`, `secrets` and `ci`. Run one with `mise run <task>`; `mise run test --help` shows its options, such as running a single test class or choosing the simulator. What the tests cover, and what they cannot, is in [docs/testing.md](docs/testing.md).
+`mise tasks` lists the common tasks: `build`, `test`, `coverage`, `test:ui`, `lint`, `lint:docs`, `format`, `secrets` and `ci`. Run one with `mise run <task>`; `mise run test --help` shows its options, such as running a single test class or choosing the simulator. What the tests cover, and what they cannot, is in [docs/testing.md](docs/testing.md).
 
 The git hooks check what you commit and push: no secrets, formatted Swift, valid workflows, no accidental copies such as `file 2.swift`, no pushes to `main`, signed commits with a GitHub no-reply email. CI repeats these checks, so a skipped hook cannot land unchecked code. To skip the hooks once, use `LEFTHOOK=0 git commit ...`; to skip only the push rules in an emergency, `ARRIVATO_SKIP_PUSH_CHECKS=1 git push ...`.
 
@@ -58,8 +58,9 @@ lists every setting and its state; `mise run settings:check` reports it live.
 - **UI tests** (macOS) drives the app in the simulator. It runs when a screen
   or the UI tests change, and on `main`.
 - **Repository checks** (Linux) scans the full history for secrets, checks
-  that the pull request's commits are signed and carry no private email, and
-  runs actionlint and zizmor when a workflow changes.
+  that the pull request's commits are signed and carry no private email,
+  checks the links between the Markdown files, and runs actionlint and zizmor
+  when a workflow changes.
 - **Required checks** is the single check the branch rules require. It reports
   even when the other jobs were skipped.
 
@@ -89,6 +90,7 @@ once there is a signing identity and an App Store account.
 - Add or update tests for logic that does not need a phone to run (see `ArrivatoTests/` and [docs/testing.md](docs/testing.md)). A change to how a ride, a notification or stop monitoring behaves comes with a test.
 - For visible changes, attach screenshots in light and dark mode and at a large text size.
 - No new dependencies without discussion first.
+- A change that makes a page of the documentation wrong updates that page. A decision that shapes the app gets a record in [docs/decisions/](docs/decisions/README.md). [docs/README.md](docs/README.md) lists the pages.
 
 ## Releasing
 

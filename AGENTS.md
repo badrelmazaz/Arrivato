@@ -1,6 +1,6 @@
 # Working on Arrivato
 
-Guidance for coding agents and new contributors. Human-facing detail is in [CONTRIBUTING.md](CONTRIBUTING.md); tool choices are explained in [docs/engineering.md](docs/engineering.md).
+Guidance for coding agents and new contributors. Human-facing detail is in [CONTRIBUTING.md](CONTRIBUTING.md); [docs/README.md](docs/README.md) lists every other page. Why the app works the way it does is in [docs/decisions/](docs/decisions/README.md), and tool choices are explained in [docs/engineering.md](docs/engineering.md).
 
 This file is the only instruction file in the repository. Agents that follow the AGENTS.md convention read it as it is; Claude Code reads it from version 2.1.277. Do not add a `CLAUDE.md` next to it: Claude Code would then read that file instead of this one.
 
@@ -16,7 +16,7 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 | Build | `mise run build` |
 | Unit and integration tests, with coverage | `mise run test`, then `mise run coverage` (one class: `mise run test ArrivatoTests/ArrivalDeciderTests`) |
 | UI tests | `mise run test:ui` |
-| Lint (format, project file, scripts, workflows) | `mise run lint` |
+| Lint (format, project file, scripts, workflows, links in the docs) | `mise run lint` (the docs alone: `mise run lint:docs`) |
 | Format Swift sources | `mise run format` |
 | Scan history for secrets | `mise run secrets` |
 | Preview the next release | `mise run changelog` |
@@ -43,7 +43,7 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 - **Commit at each meaningful checkpoint**, one topic per commit, with a `type(scope): emoji description` message, for example `fix(alerts): 🐛 stop repeating after Got it`. `scripts/check-title.sh` has the types and the emoji.
 - **No secrets** in the repository, in commit messages or in logs.
 - **No new dependencies** without the owner's agreement. There are currently none.
-- **Research before deciding.** Before adopting a tool or API, check its current documentation and release state, and record the decision in `docs/engineering.md`.
+- **Research before deciding.** Before adopting a tool or API, check its current documentation and release state. Read the records in `docs/decisions/` before proposing a different approach to something they cover. Record a decision about the app as a new file there, and a choice of development tool in `docs/engineering.md`.
 - Put pure logic in `Models/` and cover it with unit tests. Keep SwiftUI views thin. A change to a service comes with a test that drives it through the stand-ins.
 - Never put the repository inside an iCloud-synced folder; iCloud creates conflict copies ("name 2.swift") that end up in the build.
 

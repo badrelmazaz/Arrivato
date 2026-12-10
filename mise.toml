@@ -15,6 +15,8 @@ betterleaks = "1.10.1"
 # Writes CHANGELOG.md and works out the next version from the commits on main.
 git-cliff = "2.14.2"
 lefthook = "2.3.1"
+# Checks the links in the Markdown files.
+lychee = "0.24.2"
 # Checks the shell scripts, and the shell inside the workflows through actionlint.
 shellcheck = "0.11.0"
 zizmor = "1.33.1"
@@ -31,6 +33,8 @@ project = "Arrivato.xcodeproj"
 scheme = "Arrivato"
 derived = "DerivedData"
 swift_sources = "Arrivato ArrivatoTests ArrivatoUITests"
+# The Markdown files at the top level and everything under these folders.
+docs = "*.md docs .github"
 
 [tasks.setup]
 description = "Install the pinned tools and the git hooks"
@@ -80,8 +84,17 @@ description = "Format the Swift sources in place"
 run = "xcrun swift-format format --in-place --recursive --configuration .swift-format {{vars.swift_sources}}"
 
 [tasks.lint]
-description = "Check formatting, the project file, the scripts and the workflows"
-depends = ["lint:swift", "lint:project", "lint:scripts", "lint:workflows"]
+description = "Check formatting, the project file, the scripts, the workflows and the links in the docs"
+depends = ["lint:swift", "lint:project", "lint:scripts", "lint:workflows", "lint:docs"]
+
+[tasks."lint:docs"]
+description = "Check the links between the Markdown files and to their headings"
+# Without the network, so the result depends on this repository alone.
+run = "lychee --config lychee.toml --offline {{vars.docs}}"
+
+[tasks."lint:docs:web"]
+description = "Check the links in the Markdown files, including those to other websites"
+run = "lychee --config lychee.toml {{vars.docs}}"
 
 [tasks."lint:scripts"]
 description = "Check the shell scripts"
