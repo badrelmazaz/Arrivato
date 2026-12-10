@@ -34,12 +34,12 @@ ride:
       picture: stops.png
       alt: The list of saved stops in the app, each with the icon of its kind of transport and its alert distance.
     - title: Get off on time
-      text: First a heads-up that your stop is coming up. Then “Get off now”, every 20 seconds, until you tap Got it.
+      text: First a heads-up that your stop is coming up. Then “Get off now”, every 20 seconds for up to three minutes, until you tap Got it.
       picture: get-off-now.png
       alt: The Get off now alert for Central Station, with a large Got it button and Snooze 1 min below it.
 privacy:
   title: Nothing leaves your phone.
-  text: No account, no server, no tracking, no ads. Your stops and your location stay on the device. The only thing sent anywhere is a search for a stop by name, which Apple Maps answers.
+  text: No account, no server, no tracking, no ads. Your stops stay on the device, and so does where you are. The one exception is Apple Maps, which draws the map. A search for a stop sends it the words you type and the rough area you are in.
   link: Read the privacy policy
 details:
   title: Good to know
