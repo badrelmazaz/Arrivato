@@ -1,5 +1,6 @@
 # Dependabot version updates, kept quiet on purpose:
-# one check a month, updates bundled into at most two pull requests, and
+# one check a month, updates bundled into at most two pull requests for the
+# actions and one for the website's theme, and
 # nothing proposed until a release is a week old.
 #
 # Security updates are separate: they come from Dependabot alerts, open as
@@ -34,6 +35,27 @@ updates:
     labels:
       - dependencies
       - github-actions
+
+  # The website's theme, Hextra, is a Hugo module, which is a Go module:
+  # site/go.mod names its version and site/go.sum its checksum.
+  - package-ecosystem: gomod
+    directory: /site
+    # Hugo marks the theme as "// indirect" in go.mod, and Dependabot leaves
+    # indirect requirements alone unless told otherwise.
+    allow:
+      - dependency-type: all
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+    labels:
+      - dependencies
 
   # There are no Swift packages yet. When the first one is added, add an entry
   # for the `swift` ecosystem here (an entry without a Package.resolved only

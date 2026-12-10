@@ -14,6 +14,9 @@ times you usually ride, and Arrivato sends a notification when you get close.
 
 Everything stays on your phone: no account, no server, no tracking.
 
+Help, the privacy policy and support are on the website:
+<https://badrelmazaz.github.io/Arrivato/>.
+
 ## Status
 
 Early scaffold. It builds and runs in the iOS Simulator, but has not been

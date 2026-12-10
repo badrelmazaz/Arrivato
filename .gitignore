@@ -3,3 +3,7 @@ xcuserdata/
 DerivedData/
 build/
 .swiftpm/
+# The website, built by `mise run site:build`.
+site/public/
+site/resources/
+site/.hugo_build.lock

@@ -33,6 +33,10 @@ How a version of Arrivato is numbered, written up and published. Nearly all of i
 
 4. The merge publishes it. The "Release" workflow sees the release commit on `main` and checks that it is what it says: it came from the branch `release/vX.Y.Z` of this repository, the Xcode project carries that version, `CHANGELOG.md` gained that version's section, and every change being released is listed in it. Then it creates the tag `vX.Y.Z` on that commit and a GitHub Release with that version's part of the changelog. A commit that only has a release-like title publishes nothing.
 
+For the App Store, `mise run changelog:appstore` prints a plain-text draft of the "What's New in This Version" text: the features and fixes since the last release, without Markdown. Run it before step 2, while those changes still count as unreleased. App Store Connect asks for this text from the second version on and accepts up to 4000 characters. The lines are pull request titles, so reword them for people who use the app.
+
+Once `CHANGELOG.md` exists, the website shows it on its "What's new" page, and a release publishes the site again.
+
 If `mise run release` stops half-way (for example the pull request could not be opened), it says what to do: usually delete the branch `release/vX.Y.Z` here and on GitHub and run it again.
 
 There is no first tag yet. The first run of `mise run release` proposes `v0.1.0` with everything so far.

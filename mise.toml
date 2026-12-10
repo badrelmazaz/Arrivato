@@ -14,6 +14,10 @@ actionlint = "1.7.12"
 betterleaks = "1.10.1"
 # Writes CHANGELOG.md and works out the next version from the commits on main.
 git-cliff = "2.14.2"
+# Fetches the website's theme, a Hugo module. Hugo calls it; nothing here is written in Go.
+go = "1.27.5"
+# Builds the website in site/. The standard build: the Hextra theme has no Sass, which is what the extended build is for.
+hugo = "0.171.2"
 lefthook = "2.3.1"
 # Checks the links in the Markdown files.
 lychee = "0.24.2"
@@ -119,11 +123,24 @@ run = "betterleaks git . --no-banner --redact"
 
 [tasks.ci]
 description = "The CI checks that can run on this Mac"
-depends = ["lint", "secrets", "test", "test:ui"]
+depends = ["lint", "secrets", "site:build", "test", "test:ui"]
+
+[tasks."site:build"]
+description = "Build the website into site/public"
+# A page that links to one that does not exist stops the build.
+run = "hugo --source site --gc --minify"
+
+[tasks."site:serve"]
+description = "Show the website at http://localhost:1313/Arrivato/ and rebuild it as files change"
+run = "hugo server --source site"
 
 [tasks.changelog]
 description = "Show what the next release would be: its version and its notes"
 run = "scripts/release.sh --dry-run"
+
+[tasks."changelog:appstore"]
+description = "Draft the App Store \"What's New\" text from the features and fixes since the last release"
+run = "scripts/appstore-notes.sh"
 
 [tasks.release]
 description = "Open the release pull request: next version, Xcode project, CHANGELOG.md"

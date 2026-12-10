@@ -9,3 +9,7 @@
 
 *.png binary
 *.caf binary
+
+# Copied in from other projects: kept byte for byte, so the checksums in
+# site/assets/lib/README.md stay true.
+site/assets/lib/*.js -text
