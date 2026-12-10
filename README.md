@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" width="120" height="120" alt="The Arrivato app icon: a white letter A on teal, with an amber dot for its crossbar">
+  <img src="assets/logo.svg" width="120" height="120" alt="The Arrivato app icon: a white letter A on teal, with an amber dot for its crossbar">
 </p>
 
 # Arrivato
