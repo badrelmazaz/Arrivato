@@ -77,8 +77,9 @@ Besides CI, GitHub scans every push for secrets and blocks one that contains a
 known kind of secret, CodeQL analyses the workflows and scripts, and the
 OpenSSF Scorecard rates the repository's practices once a week.
 
-A release workflow (archive, sign, upload to App Store Connect) comes later,
-once there is a signing identity and an App Store account.
+A release workflow (archive, sign, upload to App Store Connect) comes later.
+Until then the owner archives and uploads from their own Mac. How signing is
+set up is in [docs/engineering.md](docs/engineering.md).
 
 ## Commits and pull requests
 

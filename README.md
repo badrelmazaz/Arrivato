@@ -25,7 +25,13 @@ Requires a Mac with Xcode 27.2 or later, and iOS 17 or later on the device.
 
     open Arrivato.xcodeproj
 
-Set your team under Signing & Capabilities, then run on a real iPhone.
+To run on a real iPhone, give the build your own development team: copy
+`Config/Local.xcconfig.example` to `Config/Local.xcconfig` and put your team ID
+in it. That file is ignored by git, so no team ID ends up in the repository. If
+you are not the owner, also change the bundle identifier of the three targets
+to one of your own, because `io.github.badrelmazaz.arrivato` is registered to
+the owner's team. Simulator builds need neither.
+
 Arrivals need a real device: the iOS 27.2 simulator does not report geofence
 entries (region monitoring is unavailable there). In Debug builds, swipe a stop
 to the right and choose "Simulate arrival" to start a ride by hand, then move

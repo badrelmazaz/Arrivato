@@ -1,0 +1,7 @@
+// Signing settings that differ from one developer to the next.
+//
+// The development team is not kept in the repository. To run on a real
+// iPhone, copy Local.xcconfig.example to Local.xcconfig (which git ignores)
+// and put your own team ID there. Simulator builds and CI need neither file.
+
+#include? "Local.xcconfig"
