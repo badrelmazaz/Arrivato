@@ -18,6 +18,9 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     static let maxRegions = 20
 
     private(set) var authorization: CLAuthorizationStatus
+    /// The notification prompt has not been answered yet. Read when the app
+    /// starts, when it comes back to the front, and after each prompt.
+    private(set) var notificationsUndecided = false
     private let container: ModelContainer
     private let rides: RideTracker
     private let manager = CLLocationManager()
@@ -46,6 +49,8 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
         updateSession()
         await sync()
         Task { await listen(watcher) }
+        // Not awaited: starting to watch the stops must not wait for this answer.
+        Task { await refreshNotifications() }
     }
 
     /// Called by the "Continue" button. The first tap asks for "While Using"
@@ -55,6 +60,11 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     /// in `locationManagerDidChangeAuthorization`.
     func requestPermissions() async {
         await ask(permissions.continueTapped(location: manager.authorizationStatus))
+        await refreshNotifications()
+    }
+
+    private func refreshNotifications() async {
+        notificationsUndecided = await Notifier.isAuthorizationUndecided()
     }
 
     /// Shows the system prompts one after the other.
@@ -86,7 +96,11 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
         authorization = manager.authorizationStatus
         updateSession()
         let next = permissions.locationChanged(to: authorization)
-        if !next.isEmpty { Task { await ask(next) } }
+        Task {
+            await ask(next)
+            // Also after a visit to Settings, where notifications may have changed.
+            await refreshNotifications()
+        }
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
