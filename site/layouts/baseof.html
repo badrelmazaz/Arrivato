@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    {{- partial "head.html" . }}
+  </head>
+  <body class="{{ block "body-class" . }}inner{{ end }}">
+    <a class="skip" href="#main">Skip to the content</a>
+    {{- block "header" . }}
+    <div class="wrap">
+      {{- partial "header.html" (dict "page" . "field" false) }}
+    </div>
+    {{- end }}
+    <main id="main">
+      {{- block "main" . }}{{ end }}
+    </main>
+    {{- partial "footer.html" . }}
+  </body>
+</html>

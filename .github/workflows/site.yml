@@ -10,7 +10,7 @@ on:
       - site/**
       - PRIVACY.md
       - CHANGELOG.md
-      - assets/logo.svg
+      - assets/**
       - mise.toml
       - mise.lock
       - .github/workflows/site.yml

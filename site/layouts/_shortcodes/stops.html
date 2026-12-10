@@ -1,0 +1,11 @@
+{{- /*
+The pages of this section as stops on a line, in their order, each with its
+description.
+
+  {{< stops >}}
+*/ -}}
+<ol class="stops">
+  {{- range .Page.RegularPages.ByWeight }}
+  <li><a href="{{ .RelPermalink }}"><span class="name">{{ .Title }}</span> <span class="about">{{ .Description }}</span></a></li>
+  {{- end }}
+</ol>
