@@ -16,6 +16,7 @@ Start with the row that matches what you want to do.
 | Check or change how the GitHub repository is set up | [repository-settings.md](repository-settings.md) |
 | See which features are planned, and why in that order | [feature-study.md](feature-study.md) |
 | Change the website or a help page | "The website" in [CONTRIBUTING.md](../CONTRIBUTING.md#the-website) |
+| Use the logo, the social preview card or the screenshots | [assets/](../assets/README.md) |
 | Know what the app does with your data | [PRIVACY.md](../PRIVACY.md) |
 | Report a security problem | [SECURITY.md](../SECURITY.md) |
 
