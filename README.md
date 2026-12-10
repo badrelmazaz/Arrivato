@@ -42,19 +42,19 @@ pocket.
 
 ## Private by design
 
-Everything stays on your phone: no account, no server, no tracking. iOS watches
-for your stops, and the app follows your position only during a ride, from the
-moment you get near your stop until you get off. The one thing that leaves the
-phone is a search for a stop by name, which is answered by Apple Maps.
-[PRIVACY.md](PRIVACY.md) has the details.
+No account, no server, no tracking. Your stops and your location stay on your
+phone. iOS watches for your stops, and the app follows your position only
+during a ride, from the moment you get near your stop until you get off. The
+only thing sent anywhere is a search for a stop by name, which Apple Maps
+answers. [PRIVACY.md](PRIVACY.md) has the details.
 
 Help, the privacy policy and support are on the website:
 <https://badrelmazaz.github.io/Arrivato/>.
 
 ## Status
 
-Early scaffold. It builds and runs in the iOS Simulator, but has not been
-tested on a real iPhone yet.
+An early version, not on the App Store yet. It builds and runs in the iOS
+Simulator, but has not been tested on a real iPhone yet.
 
 ## Build
 
