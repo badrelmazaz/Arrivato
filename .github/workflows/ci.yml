@@ -67,7 +67,7 @@ jobs:
             # What the website is built from: its own folder, the files it
             # takes from the rest of the repository, and the tool versions.
             case "$file" in
-              site/* | PRIVACY.md | CHANGELOG.md | assets/logo.svg | mise.toml | mise.lock) site=true ;;
+              site/* | assets/* | PRIVACY.md | CHANGELOG.md | mise.toml | mise.lock) site=true ;;
             esac
             # What the UI tests exercise: the screens, the app's start-up and
             # the tests themselves.
@@ -81,7 +81,7 @@ jobs:
               scripts/pick-simulator.py | scripts/coverage-summary.py) code=true ;;
               # The lint tasks and the versions of their tools live here.
               mise.toml | mise.lock) workflows=true ;;
-              *.md | docs/* | site/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | cliff.toml | lychee.toml | ruff.toml | .editorconfig | .gitattributes | .gitignore) ;;
+              *.md | docs/* | site/* | assets/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | cliff.toml | lychee.toml | ruff.toml | .editorconfig | .gitattributes | .gitignore) ;;
               *) code=true ;;
             esac
           done <<< "$files"

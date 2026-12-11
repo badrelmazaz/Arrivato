@@ -1,0 +1,1012 @@
+/*
+  The Arrivato website's one stylesheet. No framework and no script.
+
+  The idea: a transit line. A thin line with round stops on it, and one amber
+  stop, yours, as in the mark. On the home page the line runs across the teal
+  field; on the text pages it runs down the side, with a stop at each heading.
+  Type is Jost throughout, set large and left-aligned.
+*/
+
+:root {
+  /* The teal field of the mark, and what sits on it. */
+  --field: #056670;
+  --field-top: #08707a;
+  --on-field: #ffffff;
+  --on-field-soft: #dcefef;
+  /* Your stop. Used for dots and marks only, never for text on paper. */
+  --amber: #ffc83d;
+  /* The pages. Neutrals lean toward the teal. */
+  --paper: #f4f7f6;
+  --ink: #0b2b2e;
+  --soft: #47605f;
+  --line: #7fa6a8;
+  --rule: #d3dedd;
+  --link: #056670;
+
+  --display: "Jost", "Futura", "Century Gothic", "Avenir Next", system-ui, sans-serif;
+  --body: var(--display);
+
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --rail: clamp(1.5rem, 4vw, 2.75rem);
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #071b1d;
+    --ink: #e7f0ef;
+    --soft: #a3b9b9;
+    --line: #3b6669;
+    --rule: #173438;
+    --link: #63c6ce;
+  }
+}
+
+/* Base */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 2rem;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  /* Only upright Jost is kept here, so the browser may slant it for
+     emphasis. Every weight is in the file. */
+  font-synthesis: style;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--amber);
+  color: #0b2b2e;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-wrap: balance;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.wrap {
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.skip {
+  position: absolute;
+  left: var(--gutter);
+  top: -4rem;
+  z-index: 2;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--amber);
+  color: #0b2b2e;
+  font-weight: 500;
+}
+
+.skip:focus {
+  top: 0.75rem;
+}
+
+/* A small heading in capitals that names a part of the page. */
+.label {
+  font-family: var(--body);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.label a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.label a:hover {
+  text-decoration: underline;
+}
+
+.small {
+  font-size: 1rem;
+  color: var(--soft);
+}
+
+/* The bar at the top */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: inherit;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.brand .mark {
+  flex: none;
+}
+
+.site-header ul,
+.site-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem clamp(1rem, 2.6vw, 2rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-header nav a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-header nav a:hover,
+.site-header nav a[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+
+.site-header nav a[aria-current] {
+  text-decoration-color: var(--link);
+}
+
+/* The home page: the teal field */
+
+/* Safari on the iPhone colours the strip behind the clock, and the space
+   shown when the page is pulled down, from the background of the body. On
+   the home page that is the field, so that the teal runs to the top of the
+   screen; everything below the field is laid on paper again. */
+body.home {
+  background: var(--field-top);
+}
+
+body.home main,
+body.home .site-footer {
+  background: var(--paper);
+}
+
+/* The space above the foot is inside the paper here, not a margin that
+   would let the field show through. */
+body.home .details {
+  padding-bottom: clamp(4rem, 10vw, 8rem);
+}
+
+body.home .site-footer {
+  margin-top: 0;
+}
+
+/* The bar at the top of the home page, on the colour the field starts with. */
+.masthead {
+  background: var(--field-top);
+  color: var(--on-field);
+}
+
+.hero {
+  overflow: hidden;
+  background: linear-gradient(var(--field-top), var(--field) 55%);
+  color: var(--on-field);
+}
+
+.masthead :focus-visible,
+.hero :focus-visible {
+  outline-color: var(--amber);
+}
+
+.masthead a,
+.hero a {
+  color: inherit;
+}
+
+.hero h1 {
+  margin-top: clamp(3rem, 9vw, 7rem);
+  font-size: clamp(2.9rem, 12.5vw, 8.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-wrap: wrap;
+}
+
+.hero h1 .line {
+  display: block;
+}
+
+.hero h1 .full-stop {
+  color: var(--amber);
+}
+
+.hero .lede {
+  max-width: 31em;
+  margin-top: clamp(1.5rem, 3.5vw, 2.5rem);
+  font-size: clamp(1.25rem, 2.2vw, 1.625rem);
+  line-height: 1.35;
+  color: var(--on-field-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  margin-top: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.hero .button {
+  display: inline-block;
+  padding: 0.8rem 1.6rem;
+  border-radius: 999px;
+  background: var(--on-field);
+  color: var(--field);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.hero .button:hover {
+  background: var(--amber);
+  color: #0b2b2e;
+}
+
+.actions .plain {
+  text-decoration-color: rgb(255 255 255 / 0.5);
+  text-underline-offset: 0.3em;
+}
+
+.actions .plain:hover {
+  text-decoration-color: var(--amber);
+}
+
+.status {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+  color: var(--on-field-soft);
+}
+
+/* The line across the field: how far before the stop the alert starts. */
+
+.approach {
+  margin-top: clamp(3.5rem, 9vw, 7rem);
+  padding-bottom: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.approach .label {
+  color: var(--on-field-soft);
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strip li {
+  position: relative;
+  padding: 2.5rem 0.75rem 0 0;
+}
+
+/* The line, one piece per stop. The first piece comes in from the edge of
+   the screen; the piece after your stop runs on, fainter. */
+.strip li::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgb(255 255 255 / 0.7);
+  transform-origin: left;
+}
+
+.strip li:first-child::after {
+  left: -100vw;
+}
+
+.strip li.yours::after {
+  right: -100vw;
+  background: rgb(255 255 255 / 0.25);
+}
+
+/* The stops. */
+.strip li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--on-field);
+  border-radius: 50%;
+  background: var(--field);
+}
+
+.strip li.yours::before {
+  top: -1px;
+  left: -4px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: var(--amber);
+}
+
+.strip .distance,
+.strip .kind {
+  display: block;
+}
+
+.strip .distance {
+  font-size: clamp(1.125rem, 2.6vw, 1.75rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.strip .kind {
+  margin-top: 0.2rem;
+  font-size: clamp(0.875rem, 1.6vw, 1.0625rem);
+  line-height: 1.25;
+  color: var(--on-field-soft);
+}
+
+.approach .note {
+  margin-top: 1.75rem;
+  font-size: 1rem;
+  color: var(--on-field-soft);
+}
+
+/* One movement, once: the line arrives from the left, each stop appears as
+   it is reached, and your stop rings twice, like the two alerts. Without it
+   the picture is the same. */
+@media (prefers-reduced-motion: no-preference) {
+  .strip li::after {
+    animation: draw 0.45s linear backwards;
+  }
+
+  .strip li::before {
+    animation: appear 0.3s ease-out backwards;
+  }
+
+  .strip li:nth-child(1)::after { animation-duration: 0.6s; }
+  .strip li:nth-child(1)::before { animation-delay: 0.55s; }
+  .strip li:nth-child(2)::after { animation-delay: 0.6s; }
+  .strip li:nth-child(2)::before { animation-delay: 1s; }
+  .strip li:nth-child(3)::after { animation-delay: 1.05s; }
+  .strip li:nth-child(3)::before { animation-delay: 1.45s; }
+
+  .strip li.yours::after {
+    animation-delay: 1.5s;
+    animation-duration: 0.9s;
+    animation-timing-function: ease-out;
+  }
+
+  .strip li.yours::before {
+    animation:
+      appear 0.3s ease-out 1.5s backwards,
+      ring 1.1s ease-out 1.9s 2;
+  }
+}
+
+@keyframes draw {
+  from { transform: scaleX(0); }
+}
+
+@keyframes appear {
+  from { transform: scale(0); }
+}
+
+@keyframes ring {
+  from { box-shadow: 0 0 0 0 rgb(255 200 61 / 0.55); }
+  to { box-shadow: 0 0 0 22px rgb(255 200 61 / 0); }
+}
+
+/* The home page: below the field */
+
+.ride,
+.details {
+  margin-top: clamp(4rem, 10vw, 8rem);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: auto auto auto;
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  padding-top: 2.75rem;
+}
+
+/* The same line and stops as on the field, in ink. The last stop is yours. */
+.steps li::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 0;
+  right: calc(-1 * clamp(1.5rem, 4vw, 4rem));
+  height: 2px;
+  background: var(--line);
+}
+
+.steps li:last-child::after {
+  right: 0;
+}
+
+.steps li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--link);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.steps li:last-child::before {
+  top: -1px;
+  left: -4px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: var(--amber);
+}
+
+.steps h3 {
+  font-size: clamp(1.75rem, 3vw, 2.375rem);
+}
+
+.steps p {
+  max-width: 24em;
+  margin-top: 0.75rem;
+  color: var(--soft);
+}
+
+.steps img {
+  display: block;
+  width: 100%;
+  max-width: 19rem;
+  margin-top: 2rem;
+  border: 1px solid var(--rule);
+  border-radius: 1.75rem;
+}
+
+.statement {
+  margin-top: clamp(4rem, 10vw, 8rem);
+}
+
+.statement .wrap {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: end;
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+}
+
+.statement h2 {
+  font-size: clamp(2.5rem, 7.5vw, 5.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+.statement p {
+  color: var(--soft);
+}
+
+.statement p + p {
+  margin-top: 1rem;
+}
+
+.details dl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+  margin: 2rem 0 0;
+}
+
+.details dl > div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) 2fr;
+  gap: 0.25rem 1.5rem;
+  padding-block: 1.25rem;
+  border-top: 1px solid var(--rule);
+}
+
+.details dt {
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.details dd {
+  margin: 0;
+  color: var(--soft);
+}
+
+/* The foot of every page */
+
+.site-footer {
+  margin-top: clamp(4rem, 10vw, 8rem);
+  padding-block: 2.5rem 3rem;
+  border-top: 1px solid var(--rule);
+}
+
+.site-footer .wrap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1.5rem 2rem;
+}
+
+.terminus {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.terminus img {
+  flex: none;
+}
+
+.site-footer nav a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.site-footer nav a:hover {
+  text-decoration: underline;
+}
+
+.site-footer .small {
+  grid-column: 1 / -1;
+}
+
+/* A page of text */
+
+.text {
+  padding-bottom: 1rem;
+}
+
+.page-head {
+  max-width: 46rem;
+  margin-top: clamp(2.5rem, 7vw, 5rem);
+}
+
+.page-head h1 {
+  font-size: clamp(2.5rem, 8vw, 4.75rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.page-head .label {
+  margin-bottom: 0.9rem;
+}
+
+.page-head .lede {
+  max-width: 30em;
+  margin-top: 1.25rem;
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  line-height: 1.35;
+  color: var(--soft);
+}
+
+.prose {
+  position: relative;
+  max-width: 46rem;
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  /* A long word or address breaks rather than widening the page. */
+  overflow-wrap: break-word;
+}
+
+.prose > * + * {
+  margin-top: 1.1rem;
+}
+
+.prose pre {
+  overflow-x: auto;
+}
+
+.prose h2 {
+  position: relative;
+  margin-top: 3.25rem;
+  font-size: clamp(1.625rem, 3vw, 2rem);
+  line-height: 1.15;
+}
+
+.prose h3 {
+  margin-top: 2rem;
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.prose strong {
+  font-weight: 600;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+}
+
+.prose li + li {
+  margin-top: 0.4rem;
+}
+
+.prose li::marker {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.prose code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+/* A page with headings gets the line down its side: a stop at each heading,
+   and a short bar where the line ends. */
+.prose:has(> h2):not(.plain) {
+  padding-left: var(--rail);
+  border-left: 2px solid var(--line);
+}
+
+.prose:has(> h2):not(.plain) > h2::before {
+  content: "";
+  position: absolute;
+  top: 0.3em;
+  left: calc(-1 * var(--rail) - 9px);
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--link);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.prose:has(> h2):not(.plain)::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -9px;
+  width: 16px;
+  height: 2px;
+  background: var(--line);
+}
+
+/* A wide table scrolls inside its own box. */
+.table {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.6rem 2.5rem 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+/* The pages of a section, as stops on a line. The one you point at turns
+   amber: your stop. */
+.prose .stops {
+  margin: 2.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .stops li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 2.25rem calc(var(--rail) + 9px);
+}
+
+.prose .stops li:last-child {
+  padding-bottom: 0;
+}
+
+.stops li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0.55rem;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--link);
+  border-radius: 50%;
+  background: var(--paper);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.stops li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0.55rem;
+  bottom: -0.55rem;
+  left: 7px;
+  width: 2px;
+  background: var(--line);
+}
+
+.stops li:hover::before,
+.stops li:focus-within::before {
+  border-color: var(--amber);
+  background: var(--amber);
+}
+
+.stops a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.stops .name,
+.stops .about {
+  display: block;
+}
+
+.stops .name {
+  font-size: clamp(1.625rem, 3vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.stops a:hover .name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.stops .about {
+  margin-top: 0.3rem;
+  color: var(--soft);
+}
+
+/* The page before and the page after. */
+.neighbours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem 2rem;
+  max-width: 46rem;
+  margin-top: 4rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.neighbours a {
+  color: var(--ink);
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.neighbours a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.neighbours .label {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+.neighbours .after {
+  grid-column: 2;
+  text-align: right;
+}
+
+.edit {
+  margin-top: 3rem;
+}
+
+.edit a {
+  color: inherit;
+}
+
+/* Narrow screens */
+
+@media (max-width: 52rem) {
+  .steps {
+    display: block;
+  }
+
+  .steps li {
+    display: block;
+  }
+
+  .steps li + li {
+    margin-top: 3.5rem;
+  }
+
+  .steps li::after {
+    right: 0;
+  }
+
+  .steps img {
+    max-width: 16rem;
+  }
+
+  .statement .wrap,
+  .details dl,
+  .site-footer .wrap {
+    grid-template-columns: 1fr;
+  }
+
+  .details dl > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 30rem) {
+  body {
+    font-size: 1.125rem;
+  }
+
+  .strip li {
+    padding-right: 0.4rem;
+  }
+
+  /* So that the five links fit on one row, under the name at the top and
+     at the foot. */
+  .site-header nav,
+  .site-footer nav {
+    font-size: 1rem;
+  }
+
+  .site-header ul,
+  .site-footer ul {
+    column-gap: 0.9rem;
+  }
+
+  .neighbours {
+    grid-template-columns: 1fr;
+  }
+
+  .neighbours .after {
+    grid-column: 1;
+    text-align: left;
+  }
+}
+
+@media print {
+  .site-header nav,
+  .site-footer nav,
+  .neighbours,
+  .edit,
+  .skip {
+    display: none;
+  }
+
+  /* Paper is white and backgrounds are not printed, so the light colours
+     are used whatever the device is set to, and the field's white text
+     becomes ink. */
+  :root {
+    --paper: #ffffff;
+    --ink: #0b2b2e;
+    --soft: #47605f;
+    --line: #7fa6a8;
+    --rule: #d3dedd;
+    --link: #056670;
+    --on-field: var(--ink);
+    --on-field-soft: var(--soft);
+  }
+
+  body.home,
+  .masthead,
+  .hero {
+    background: none;
+  }
+
+  .hero .button {
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .strip li::before {
+    border-color: var(--ink);
+    background: none;
+  }
+
+  .strip li::after {
+    background: var(--ink);
+  }
+}

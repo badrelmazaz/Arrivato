@@ -14,9 +14,7 @@ actionlint = "1.7.12"
 betterleaks = "1.10.1"
 # Writes CHANGELOG.md and works out the next version from the commits on main.
 git-cliff = "2.14.2"
-# Fetches the website's theme, a Hugo module. Hugo calls it; nothing here is written in Go.
-go = "1.27.5"
-# Builds the website in site/. The standard build: the Hextra theme has no Sass, which is what the extended build is for.
+# Builds the website in site/. The standard build: the site has no Sass, which is what the extended build is for.
 hugo = "0.171.2"
 lefthook = "2.3.1"
 # Checks the links in the Markdown files.
