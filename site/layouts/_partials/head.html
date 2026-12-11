@@ -19,6 +19,11 @@
 {{- end }}
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#056670">
+{{- /* The commit this page was built from, set when the site is published.
+       scripts/check-live-site.sh reads it to see that a publication arrived. */}}
+{{- with site.Params.revision }}
+<meta name="revision" content="{{ . }}">
+{{- end }}
 <link rel="icon" href="{{ "logo.svg" | relURL }}" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{ site.Title }}">

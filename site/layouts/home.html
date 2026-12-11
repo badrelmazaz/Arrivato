@@ -24,11 +24,11 @@
       {{- end }}
     </h1>
     <p class="lede">{{ .Params.lede }}</p>
-    <p class="actions">
+    <div class="actions">
       <a class="button" href="{{ "help/" | relURL }}">How it works</a>
       <a class="plain" href="{{ site.Params.repository }}">Read the source</a>
-    </p>
-    <p class="status">{{ .Params.status }}</p>
+      <p class="status">{{ .Params.status }}</p>
+    </div>
   </div>
   {{- with .Params.approach }}
   <div class="approach">
