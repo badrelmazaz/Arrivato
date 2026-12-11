@@ -37,8 +37,7 @@ A pre-push git hook still refuses pushes to `main`, unsigned commits and commits
 | Logs and artifacts kept 14 days (was 90) | On | Applied |
 | Outside contributors' workflows wait for approval | On, for every outside contributor | Applied |
 | No secrets or variables defined | None | Applied |
-| GitHub Pages publishes what the "Website" workflow builds, not a branch | `scripts/github-settings.py` (source: GitHub Actions) | To apply once, before the website is merged. Merged first, the workflow's first run fails; start it again by hand after applying |
-| The repository's website field points at the site | `scripts/github-settings.py` | To apply once, with the setting above |
+| GitHub Pages publishes what the "Website" workflow builds, not a branch | On (source: GitHub Actions) | Applied on 10 December 2026 |
 | No `pull_request_target`, no untrusted text in `run:` | Checked by zizmor in CI | Applied |
 | **Security** | | |
 | Dependabot alerts | On | Applied |
@@ -55,14 +54,14 @@ A pre-push git hook still refuses pushes to `main`, unsigned commits and commits
 | CODEOWNERS | `* @badrelmazaz` | Applied |
 | Code of conduct, support notes | From the owner's account-wide defaults in `badrelmazaz/.github` | Applied |
 | Description and topics | Set | Applied |
-| Homepage | None yet | Not applicable until there is a website or App Store page |
+| Homepage | <https://badrelmazaz.github.io/Arrivato/>, the website | Applied on 10 December 2026 |
 | Labels for Dependabot | Created | Applied |
 | Immutable releases: the tag and the files of a published release cannot be changed | On | Applied |
 | Wiki, Projects, Discussions | Off | Applied |
 | **Access** | | |
 | Collaborators | Only the owner | Applied |
 | Deploy keys, webhooks | None | Applied |
-| Environments | None yet. The "Website" workflow publishes to `github-pages`, which appears with the first publication | To check once the website is published |
+| Environments | One, `github-pages`, which GitHub created with the first publication of the website. Only the `main` branch may deploy to it. No required reviewers, no wait timer, no secrets or variables | Checked on 11 December 2026 |
 
 ## Account settings
 

@@ -1,0 +1,12 @@
+{{- /* The start of a group of pages, such as Help. The page's own text
+       places the list of its pages with the "stops" shortcode. */ -}}
+{{ define "main" }}
+<article class="wrap text">
+  <header class="page-head">
+    <h1>{{ .Title }}</h1>
+  </header>
+  <div class="prose plain">
+    {{ .Content }}
+  </div>
+</article>
+{{ end }}

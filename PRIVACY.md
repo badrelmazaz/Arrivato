@@ -10,7 +10,7 @@ Deleting the app deletes all of its data.
 
 ## This website
 
-The Arrivato website, <https://badrelmazaz.github.io/Arrivato/>, sets no cookies, has no analytics and loads nothing from other servers. Your choice of light or dark is kept in your browser and is sent nowhere. It is hosted by GitHub Pages. GitHub logs the IP address of each visitor for security purposes, as its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) describes.
+The Arrivato website, <https://badrelmazaz.github.io/Arrivato/>, sets no cookies, has no analytics and loads nothing from other servers. It stores nothing in your browser. It is hosted by GitHub Pages. GitHub logs the IP address of each visitor for security purposes, as its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) describes.
 
 ## Contact
 

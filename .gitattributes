@@ -10,6 +10,6 @@
 *.png binary
 *.caf binary
 
-# Copied in from other projects: kept byte for byte, so the checksums in
-# site/assets/lib/README.md stay true.
-site/assets/lib/*.js -text
+# The website's font files: kept byte for byte, so the checksums in
+# site/assets/fonts/README.md stay true.
+*.woff2 binary

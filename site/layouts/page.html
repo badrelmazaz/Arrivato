@@ -1,0 +1,44 @@
+{{- /* A page of text: a help page, the privacy policy, support, what's new. */ -}}
+{{ define "main" }}
+<article class="wrap text">
+  <header class="page-head">
+    {{- if and .Parent (not .Parent.IsHome) }}
+    <p class="label"><a href="{{ .Parent.RelPermalink }}">{{ .Parent.Title }}</a></p>
+    {{- end }}
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}
+    <p class="lede">{{ . }}</p>
+    {{- end }}
+  </header>
+  <div class="prose">
+    {{ .Content }}
+  </div>
+  {{- /* On a help page: the page before and the page after, in the order of
+         the help list. */}}
+  {{- if and .Parent (not .Parent.IsHome) }}
+  {{- $pages := .Parent.RegularPages.ByWeight }}
+  {{- $here := . }}
+  {{- $before := false }}
+  {{- $after := false }}
+  {{- range $i, $p := $pages }}
+  {{- if eq $p $here }}
+  {{- if gt $i 0 }}{{ $before = index $pages (sub $i 1) }}{{ end }}
+  {{- if lt (add $i 1) (len $pages) }}{{ $after = index $pages (add $i 1) }}{{ end }}
+  {{- end }}
+  {{- end }}
+  <nav class="neighbours" aria-label="More help">
+    {{- with $before }}
+    <a class="before" href="{{ .RelPermalink }}"><span class="label">Before</span> {{ .Title }}</a>
+    {{- end }}
+    {{- with $after }}
+    <a class="after" href="{{ .RelPermalink }}"><span class="label">Next</span> {{ .Title }}</a>
+    {{- end }}
+  </nav>
+  {{- end }}
+  {{- $edit := "" }}
+  {{- with .Params.editURL }}{{ $edit = . }}{{ else }}{{ with .File }}{{ $edit = printf "%s/%s" site.Params.editBase .Path }}{{ end }}{{ end }}
+  {{- with $edit }}
+  <p class="small edit"><a href="{{ . }}">Edit this page on GitHub</a></p>
+  {{- end }}
+</article>
+{{ end }}

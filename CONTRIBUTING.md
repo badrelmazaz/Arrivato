@@ -64,9 +64,8 @@ lists every setting and its state; `mise run settings:check` reports it live.
 - **Required checks** is the single check the branch rules require. It reports
   even when the other jobs were skipped.
 
-Dependabot checks the GitHub Actions and the website's theme once a month,
-waits a week after a release, and bundles updates into at most three pull
-requests. Security updates
+Dependabot checks the GitHub Actions once a month, waits a week after a
+release, and bundles updates into at most two pull requests. Security updates
 for Swift packages, once there are any, are separate and arrive as soon as a
 fix exists. Actions are pinned to a commit, for which GitHub raises no
 security alerts, so a fixed action arrives with the monthly check.
@@ -95,9 +94,9 @@ once there is a signing identity and an App Store account.
 
 ## The website
 
-The website for people who use the app is in `site/`: Markdown pages under `site/content/`, built by [Hugo](https://gohugo.io) with the [Hextra](https://imfing.github.io/hextra/) theme. `mise run site:serve` shows it at <http://localhost:1313/Arrivato/> and rebuilds as you edit; `mise run site:build` builds it once, as CI does. Merging to `main` publishes it to GitHub Pages (`.github/workflows/site.yml`).
+The website for people who use the app is in `site/`: Markdown pages under `site/content/`, built by [Hugo](https://gohugo.io) from the layouts in `site/layouts/` and one stylesheet, `site/assets/css/site.css`. There is no theme and no script. `mise run site:serve` shows it at <http://localhost:1313/Arrivato/> and rebuilds as you edit; `mise run site:build` builds it once, as CI does. Merging to `main` publishes it to GitHub Pages (`.github/workflows/site.yml`).
 
-A change to a screen, a label or the timing of an alert updates the help page that describes it. The site loads nothing from other servers; keep it that way.
+A change to a screen, a label or the timing of an alert updates the help page that describes it. The site loads nothing from other servers; keep it that way. Its look is a transit line with stops on it and one amber stop, as in the mark; the comment at the top of the stylesheet describes it.
 
 ## Releasing
 

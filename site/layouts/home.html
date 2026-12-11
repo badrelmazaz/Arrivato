@@ -1,0 +1,92 @@
+{{- /* The home page. Its words come from content/_index.md. */ -}}
+{{ define "body-class" }}home{{ end }}
+{{- /* The bar at the top sits on the teal: its background is the colour the
+       field below starts with, so the two read as one. */ -}}
+{{ define "header" }}
+<div class="masthead">
+  <div class="wrap">
+    {{- partial "header.html" (dict "page" . "field" true) }}
+  </div>
+</div>
+{{ end }}
+{{ define "main" }}
+<section class="hero">
+  <div class="wrap">
+    <h1>
+      {{- $last := sub (len .Params.headline) 1 }}
+      {{- range $i, $line := .Params.headline }}
+      {{- if eq $i $last }}
+      {{- /* The last full stop is the amber stop of the mark. */}}
+      <span class="line">{{ strings.TrimSuffix "." $line }}<span class="full-stop">.</span></span>
+      {{- else }}
+      <span class="line">{{ $line }}</span>
+      {{- end }}
+      {{- end }}
+    </h1>
+    <p class="lede">{{ .Params.lede }}</p>
+    <p class="actions">
+      <a class="button" href="{{ "help/" | relURL }}">How it works</a>
+      <a class="plain" href="{{ site.Params.repository }}">Read the source</a>
+    </p>
+    <p class="status">{{ .Params.status }}</p>
+  </div>
+  {{- with .Params.approach }}
+  <div class="approach">
+    <div class="wrap">
+      <h2 class="label">{{ .title }}</h2>
+      <ol class="strip" role="list">
+        {{- range .stops }}
+        <li><span class="distance">{{ .distance }}</span> <span class="kind">{{ .kind }}</span></li>
+        {{- end }}
+        <li class="yours"><span class="distance">{{ .yours.distance }}</span> <span class="kind">{{ .yours.kind }}</span></li>
+      </ol>
+      <p class="note">{{ .note }}</p>
+    </div>
+  </div>
+  {{- end }}
+</section>
+
+{{- with .Params.ride }}
+<section class="ride wrap" aria-labelledby="ride-title">
+  <h2 class="label" id="ride-title">{{ .title }}</h2>
+  <ol class="steps" role="list">
+    {{- range .steps }}
+    <li>
+      <h3>{{ .title }}</h3>
+      <p>{{ .text }}</p>
+      {{- $alt := .alt }}
+      {{- with resources.Get (printf "repository/screenshots/%s" .picture) }}
+      <img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="{{ $alt }}" loading="lazy" decoding="async">
+      {{- end }}
+    </li>
+    {{- end }}
+  </ol>
+</section>
+{{- end }}
+
+{{- with .Params.privacy }}
+<section class="statement" aria-labelledby="privacy-title">
+  <div class="wrap">
+    <h2 id="privacy-title">{{ .title }}</h2>
+    <div>
+      <p>{{ .text }}</p>
+      <p><a href="{{ "privacy/" | relURL }}">{{ .link }}</a></p>
+    </div>
+  </div>
+</section>
+{{- end }}
+
+{{- with .Params.details }}
+<section class="details wrap" aria-labelledby="details-title">
+  <h2 class="label" id="details-title">{{ .title }}</h2>
+  <dl>
+    {{- range .items }}
+    <div>
+      <dt>{{ .title }}</dt>
+      <dd>{{ .text }}</dd>
+    </div>
+    {{- end }}
+  </dl>
+</section>
+{{- end }}
+{{ end }}
