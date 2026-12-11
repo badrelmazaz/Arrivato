@@ -14,7 +14,8 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
 # Built for the address "/", so that the links can be followed on disk.
-hugo --source site --destination "$out" --baseURL / --panicOnWarning --quiet
+# Not --quiet: it would hide the warning that stopped the build.
+hugo --source site --destination "$out" --baseURL / --panicOnWarning
 
 lychee --offline --include-fragments --no-progress \
   --index-files index.html --root-dir "$out" "$out"
@@ -30,7 +31,8 @@ fi
 
 # Anything a browser would fetch by itself from another server: a picture, a
 # stylesheet, a font, a frame. Ordinary links to other websites are fine.
-outside='(src|srcset|poster|data)="?https?://|<link[^>]*href="?https?://|url\(["'"'"']?https?://|@import'
+# "//host/…" counts too: it names another server without the "https:".
+outside='(src|srcset|poster|data)="?(https?:)?//|<link[^>]*href="?(https?:)?//|url\(["'"'"']?(https?:)?//|@import'
 if grep -rIEn --include='*.html' --include='*.css' "$outside" "$out"; then
   echo "error: the lines above load something from another server." >&2
   fail=1
