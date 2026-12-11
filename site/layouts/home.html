@@ -1,12 +1,17 @@
 {{- /* The home page. Its words come from content/_index.md. */ -}}
 {{ define "body-class" }}home{{ end }}
-{{- /* The bar at the top is part of the teal field below, so the usual one is
-       left out. The empty text keeps Hugo from ignoring this definition. */ -}}
-{{ define "header" }}{{ "" }}{{ end }}
+{{- /* The bar at the top sits on the teal: its background is the colour the
+       field below starts with, so the two read as one. */ -}}
+{{ define "header" }}
+<div class="masthead">
+  <div class="wrap">
+    {{- partial "header.html" (dict "page" . "field" true) }}
+  </div>
+</div>
+{{ end }}
 {{ define "main" }}
 <section class="hero">
   <div class="wrap">
-    {{- partial "header.html" (dict "page" . "field" true) }}
     <h1>
       {{- $last := sub (len .Params.headline) 1 }}
       {{- range $i, $line := .Params.headline }}
@@ -29,7 +34,7 @@
   <div class="approach">
     <div class="wrap">
       <h2 class="label">{{ .title }}</h2>
-      <ol class="strip">
+      <ol class="strip" role="list">
         {{- range .stops }}
         <li><span class="distance">{{ .distance }}</span> <span class="kind">{{ .kind }}</span></li>
         {{- end }}
@@ -44,7 +49,7 @@
 {{- with .Params.ride }}
 <section class="ride wrap" aria-labelledby="ride-title">
   <h2 class="label" id="ride-title">{{ .title }}</h2>
-  <ol class="steps">
+  <ol class="steps" role="list">
     {{- range .steps }}
     <li>
       <h3>{{ .title }}</h3>

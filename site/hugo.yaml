@@ -59,7 +59,7 @@ menu:
       weight: 4
 
 params:
-  description: Arrivato is a free, open-source iPhone app that warns you before your tram, metro, train or bus stop. Everything stays on your phone.
+  description: Arrivato is a free, open-source iPhone app that warns you before your tram, metro, train or bus stop. No account, no tracking, no ads.
   repository: https://github.com/badrelmazaz/Arrivato
   # "Edit this page" links lead here.
   editBase: https://github.com/badrelmazaz/Arrivato/edit/main/site/content

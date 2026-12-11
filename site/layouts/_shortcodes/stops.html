@@ -4,7 +4,7 @@ description.
 
   {{< stops >}}
 */ -}}
-<ol class="stops">
+<ol class="stops" role="list">
   {{- range .Page.RegularPages.ByWeight }}
   <li><a href="{{ .RelPermalink }}"><span class="name">{{ .Title }}</span> <span class="about">{{ .Description }}</span></a></li>
   {{- end }}

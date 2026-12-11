@@ -1,7 +1,7 @@
 ---
 title: Arrivato
 # The home page is laid out by layouts/home.html. Its words are here.
-tagline: Doze off. Get off on time.
+# The headline is also the title of the page, after the name.
 headline:
   - Doze off.
   - Get off on time.

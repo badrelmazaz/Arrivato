@@ -64,7 +64,9 @@ body {
   font-family: var(--body);
   font-size: 1.1875rem;
   line-height: 1.5;
-  font-synthesis: none;
+  /* Only upright Jost is kept here, so the browser may slant it for
+     emphasis. Every weight is in the file. */
+  font-synthesis: style;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
@@ -200,14 +202,14 @@ img {
 }
 
 .site-header nav a:hover,
-.site-header nav a[aria-current="page"] {
+.site-header nav a[aria-current] {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.4em;
 }
 
-.site-header nav a[aria-current="page"] {
-  text-decoration-color: var(--line);
+.site-header nav a[aria-current] {
+  text-decoration-color: var(--link);
 }
 
 /* The home page: the teal field */
@@ -235,22 +237,26 @@ body.home .site-footer {
   margin-top: 0;
 }
 
+/* The bar at the top of the home page, on the colour the field starts with. */
+.masthead {
+  background: var(--field-top);
+  color: var(--on-field);
+}
+
 .hero {
   overflow: hidden;
   background: linear-gradient(var(--field-top), var(--field) 55%);
   color: var(--on-field);
 }
 
+.masthead :focus-visible,
 .hero :focus-visible {
   outline-color: var(--amber);
 }
 
+.masthead a,
 .hero a {
   color: inherit;
-}
-
-.hero .site-header nav a[aria-current="page"] {
-  text-decoration-color: var(--amber);
 }
 
 .hero h1 {
@@ -285,20 +291,20 @@ body.home .site-footer {
   margin-top: clamp(1.75rem, 4vw, 2.75rem);
 }
 
-.button {
+.hero .button {
   display: inline-block;
   padding: 0.8rem 1.6rem;
   border-radius: 999px;
   background: var(--on-field);
-  color: var(--field) !important;
+  color: var(--field);
   font-weight: 500;
   text-decoration: none;
   transition: background-color 0.15s;
 }
 
-.button:hover {
+.hero .button:hover {
   background: var(--amber);
-  color: #0b2b2e !important;
+  color: #0b2b2e;
 }
 
 .actions .plain {
@@ -664,10 +670,16 @@ body.home .site-footer {
   position: relative;
   max-width: 46rem;
   margin-top: clamp(2.5rem, 6vw, 4rem);
+  /* A long word or address breaks rather than widening the page. */
+  overflow-wrap: break-word;
 }
 
 .prose > * + * {
   margin-top: 1.1rem;
+}
+
+.prose pre {
+  overflow-x: auto;
 }
 
 .prose h2 {
@@ -770,19 +782,19 @@ td:last-child {
 
 /* The pages of a section, as stops on a line. The one you point at turns
    amber: your stop. */
-.stops {
-  margin: 2.75rem 0 !important;
-  padding: 0 !important;
+.prose .stops {
+  margin: 2.75rem 0;
+  padding: 0;
   list-style: none;
 }
 
-.stops li {
+.prose .stops li {
   position: relative;
-  margin: 0 !important;
+  margin: 0;
   padding: 0 0 2.25rem calc(var(--rail) + 9px);
 }
 
-.stops li:last-child {
+.prose .stops li:last-child {
   padding-bottom: 0;
 }
 
@@ -961,5 +973,40 @@ td:last-child {
   .edit,
   .skip {
     display: none;
+  }
+
+  /* Paper is white and backgrounds are not printed, so the light colours
+     are used whatever the device is set to, and the field's white text
+     becomes ink. */
+  :root {
+    --paper: #ffffff;
+    --ink: #0b2b2e;
+    --soft: #47605f;
+    --line: #7fa6a8;
+    --rule: #d3dedd;
+    --link: #056670;
+    --on-field: var(--ink);
+    --on-field-soft: var(--soft);
+  }
+
+  body.home,
+  .masthead,
+  .hero {
+    background: none;
+  }
+
+  .hero .button {
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .strip li::before {
+    border-color: var(--ink);
+    background: none;
+  }
+
+  .strip li::after {
+    background: var(--ink);
   }
 }
