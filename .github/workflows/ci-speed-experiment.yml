@@ -1,0 +1,193 @@
+name: CI speed experiment
+
+# Temporary: measures where the macOS jobs spend their time. Removed before
+# the pull request is opened.
+on:
+  push:
+    branches: [claude/project-thread-ig91qo]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  # Each phase as its own step, so the step durations say where the time goes.
+  phases:
+    name: Phases
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Hardware
+        run: |
+          sysctl -n hw.ncpu hw.memsize machdep.cpu.brand_string
+          df -h /
+      - name: First xcodebuild call
+        run: xcodebuild -version
+      - name: Pick simulator
+        id: simulator
+        run: echo "udid=$(scripts/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
+      - name: Cold boot, waiting until it is ready
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: xcrun simctl bootstatus "$SIMULATOR" -b
+      - name: Build for testing, clean
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Arrivato.xcodeproj -scheme Arrivato \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO \
+            -showBuildTimingSummary \
+            | tee build.log | tail -60
+          ls DerivedData/Build/Products
+          du -sh DerivedData DerivedData/*
+      - name: Unit tests without building
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project Arrivato.xcodeproj -scheme Arrivato -testPlan Arrivato \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult \
+            | tail -30
+      - name: UI tests without building
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project Arrivato.xcodeproj -scheme Arrivato -testPlan ArrivatoUI \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath DerivedData -resultBundlePath UITestResults.xcresult \
+            -parallel-testing-enabled NO \
+            | grep -E "Test Case|Executed|TEST" | tail -40
+
+  # Today's single command, as a control measured in the same hour.
+  control:
+    name: Control, xcodebuild test as today
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick simulator
+        id: simulator
+        run: echo "udid=$(scripts/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
+      - name: Unit tests as today
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Arrivato.xcodeproj -scheme Arrivato -testPlan Arrivato \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO | tail -30
+
+  # The same command, with the simulator started first so it boots while the
+  # app is being built.
+  preboot:
+    name: Boot in the background, then xcodebuild test
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick simulator
+        id: simulator
+        run: echo "udid=$(scripts/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
+      - name: Start the boot without waiting
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: xcrun simctl boot "$SIMULATOR"
+      - name: Unit tests as today
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Arrivato.xcodeproj -scheme Arrivato -testPlan Arrivato \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath DerivedData -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO | tail -30
+
+  # How much a restored compilation cache could save at best: build once with
+  # the cache on, throw away everything but the cache, build again.
+  compilation-cache:
+    name: Compilation cache, cold then warm
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build with an empty cache
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Arrivato.xcodeproj -scheme Arrivato \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES | tail -15
+          du -sh DerivedData/* || true
+          find DerivedData "$HOME/Library/Developer/Xcode" -maxdepth 3 -iname "*CompilationCache*" -exec du -sh {} \; 2>/dev/null || true
+      - name: Keep only the cache
+        run: |
+          find DerivedData -mindepth 1 -maxdepth 1 ! -name 'CompilationCache.noindex' -exec rm -rf {} +
+          ls -la DerivedData
+      - name: Build again with the warm cache
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Arrivato.xcodeproj -scheme Arrivato \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES | tail -15
+
+  # UI tests on two simulators at once.
+  ui-parallel:
+    name: UI tests, two at a time
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick simulator
+        id: simulator
+        run: echo "udid=$(scripts/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
+      - name: UI tests, parallel
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Arrivato.xcodeproj -scheme Arrivato -testPlan ArrivatoUI \
+            -destination "platform=iOS Simulator,id=$SIMULATOR" \
+            -derivedDataPath DerivedData -resultBundlePath UITestResults.xcresult \
+            -parallel-testing-enabled YES -parallel-testing-worker-count 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            | grep -E "Test Case|Executed|TEST|Clone" | tail -40
