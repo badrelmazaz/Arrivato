@@ -16,8 +16,8 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 | Build | `mise run build` |
 | Unit and integration tests, with coverage | `mise run test`, then `mise run coverage` (one class: `mise run test ArrivatoTests/ArrivalDeciderTests`) |
 | UI tests | `mise run test:ui` |
-| Lint (format, project file, scripts, workflows, links in the docs, the website's stylesheet) | `mise run lint` (the docs alone: `mise run lint:docs`) |
-| Format Swift sources | `mise run format` |
+| Lint (format, project file, shell and Python scripts, workflows, links in the docs, the website's stylesheet) | `mise run lint` (the docs alone: `mise run lint:docs`; the Python scripts alone: `mise run lint:python`) |
+| Format the Swift sources and the Python scripts | `mise run format` |
 | Scan history for secrets | `mise run secrets` |
 | Build the website, or watch it while editing | `mise run site:build`, `mise run site:serve` |
 | Check the built website, or format its stylesheet | `mise run site:check`, `mise run format:site` |

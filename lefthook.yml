@@ -14,6 +14,15 @@ pre-commit:
       run: xcrun swift-format lint --strict --configuration .swift-format {staged_files}
       fail_text: "Formatting differs. Run `mise run format` and stage the result."
 
+    - name: ruff
+      glob: "*.py"
+      run: mise exec -- ruff check {staged_files} && mise exec -- ruff format --check {staged_files}
+      fail_text: "Run `mise run format`, fix what `mise exec -- ruff check` reports, and stage the result."
+
+    - name: ty
+      glob: "*.py"
+      run: mise exec -- ty check {staged_files}
+
     - name: actionlint
       glob: ".github/workflows/*.{yml,yaml}"
       run: mise exec -- actionlint {staged_files}

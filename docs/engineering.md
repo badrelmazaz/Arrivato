@@ -26,7 +26,7 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 ## Git hooks: lefthook
 
 - **Chosen:** lefthook 2.3.1, configured in `lefthook.yml`. A single binary, fast, plain YAML.
-- **Considered:** prek 0.6.0, a Rust rewrite of pre-commit. Promising but pre-1.0, and its hook ecosystem assumes Python tooling this project does not use.
+- **Considered:** prek 0.6.0, a Rust rewrite of pre-commit. Promising but pre-1.0, and its strength is the catalogue of hooks written for pre-commit, which nothing here uses.
 - Hooks are quick and only look at what is being committed or pushed. CI repeats these checks, so skipping a hook (`LEFTHOOK=0`) cannot land unchecked code.
 - The pre-push hook checks what GitHub's rules for `main` would refuse (a push to `main`, an unsigned commit) and one thing they do not check, a private email address, before anything leaves the machine.
 
@@ -35,7 +35,7 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - **Chosen:** the tasks in `mise.toml` (`mise tasks` lists them, `mise run <task>` runs one). mise already installs the tools, so the commands live next to the versions they need and there is one tool and one file.
 - **Replaced:** `just` 1.59.0 with a `justfile`, used at first. It worked, but it was a second tool to install for something mise does itself.
 - **Considered:** Make. Available everywhere, but its tab rules and implicit behaviour make it a poor command runner.
-- CI's Linux job runs the same tasks (`mise run secrets`, `mise run lint:scripts`, `mise run lint:docs`, `mise run lint:workflows`, and for the website `mise run site:build`, `mise run lint:site` and `mise run site:check`). The macOS job calls `xcodebuild` directly: it needs nothing mise installs, picks its simulator by identifier and pipes the log through xcbeautify, so going through mise there would add an install step for no gain.
+- CI's Linux job runs the same tasks (`mise run secrets`, `mise run lint:scripts`, `mise run lint:python`, `mise run lint:docs`, `mise run lint:workflows`, and for the website `mise run site:build`, `mise run lint:site` and `mise run site:check`). The macOS jobs call `xcodebuild` directly: they pick their simulator by identifier and pipe the log through xcbeautify, which a task made for a laptop does not do. They take one tool from mise, uv, which runs the Python scripts that pick the simulator and summarise the coverage.
 
 ### mise features in use
 
@@ -75,6 +75,21 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - Both run in CI when a workflow changes and in `mise run lint`.
 - ShellCheck 0.11.0 checks the scripts in `scripts/` (`mise run lint:scripts`) and, through actionlint, the shell inside the workflows. It is pinned like the other tools so a laptop reports what CI reports; before, actionlint only found it on GitHub's runner and a style finding surfaced there first.
 - **Considered:** `step-security/harden-runner`, which watches what a job does on the runner. Its free tier covers public repositories, which this now is. Not adopted yet: it is one more third-party action in every job, and the jobs here have a read-only token and no secrets to protect.
+
+## Python scripts: uv, ruff and ty
+
+Three scripts in `scripts/` are Python and use only the standard library: `github-settings.py`, `coverage-summary.py` and `pick-simulator.py`. Checked on 11 December 2026.
+
+- **Chosen:** uv 0.13.13 runs them. Each script starts with `#!/usr/bin/env -S uv run --managed-python --script` and a block of inline metadata ([PEP 723](https://peps.python.org/pep-0723/)) that names its Python, `requires-python = "==3.15.*"`. uv downloads that Python the first time and keeps it in its own folder. Before, the scripts ran on whichever `python3` came first on the `PATH`, which was 3.9 on one Mac and something else on the CI runner, so they had to avoid anything newer.
+- `--managed-python` makes uv use the Python it downloads itself and never one that happens to be installed, so a laptop and CI run the same build. Which builds a uv release can download is fixed in that release, so the version in `mise.lock` decides the patch version too.
+- The scripts have no dependencies, so there is no lockfile for them. A script that gains one lists it in its header and is locked with `uv lock --script`.
+- **Chosen:** ruff 0.17.6 for lint rules and formatting, configured in `ruff.toml`. The rules are ruff's defaults, about 400 since ruff 0.16, plus `ANN`, which asks for type annotations on every function. Lines are up to 120 characters, as the scripts already were.
+- `ruff.toml` repeats the Python version (`target-version`). ruff can read it from the script's header, but only in preview mode for now; when that is stable the line can go.
+- **Chosen:** ty 1.3.0 for types. Its first stable release, 1.0, came out on 1 December 2026, and Astral recommends it for production from that version on. It reads the Python version from each script's header. Its way of installing a script's dependencies through uv is still in preview and is left off: there are none to install.
+- **Considered:** mypy and Pyright. mypy needs a Python environment of its own and Pyright needs Node; ruff, ty and uv are one binary each, pinned in `mise.toml` like the other tools.
+- **Considered:** letting mise install Python. The version would then live in `mise.toml`, away from the scripts, and a script run outside mise would fall back to any `python3`. With the header, the script itself says what it needs.
+- `mise run lint:python` runs `ruff check`, `ruff format --check` and `ty check`, and then has uv set up the Python each script asks for, so a version that the pinned uv cannot provide fails on any machine and not only where the script is used. CI's Linux job runs it on every pull request, and the pre-commit hook runs ruff and ty on the Python files being committed. `mise run format` formats them.
+- To move to a newer Python, change `requires-python` in each script and `target-version` in `ruff.toml`. uv has to be new enough to know that version.
 
 ## CI design
 

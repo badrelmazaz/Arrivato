@@ -1,0 +1,12 @@
+# Ruff's settings for the Python scripts: `mise run lint:python`, `mise run format`
+# and the pre-commit hook use them.
+
+# The Python the scripts run on. Keep it the same as the `requires-python` line
+# at the top of each script: ruff reads that line itself only in preview mode.
+target-version = "py315"
+line-length = 120
+
+[lint]
+# Ruff's default rules, and type annotations on every function, so that ty
+# has something to check.
+extend-select = ["ANN"]
