@@ -64,9 +64,8 @@ lists every setting and its state; `mise run settings:check` reports it live.
 - **Required checks** is the single check the branch rules require. It reports
   even when the other jobs were skipped.
 
-Dependabot checks the GitHub Actions and the website's theme once a month,
-waits a week after a release, and bundles updates into at most three pull
-requests. Security updates
+Dependabot checks the GitHub Actions once a month, waits a week after a
+release, and bundles updates into at most two pull requests. Security updates
 for Swift packages, once there are any, are separate and arrive as soon as a
 fix exists. Actions are pinned to a commit, for which GitHub raises no
 security alerts, so a fixed action arrives with the monthly check.

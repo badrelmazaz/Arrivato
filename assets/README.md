@@ -15,4 +15,4 @@ The app's own icon is not here. Xcode builds it from `Arrivato/AppIcon.icon`, an
 - the dot: a circle of radius 62 at (512, 664), colour `#FFC83D`;
 - the teal: from `#118089` at the top to `#056670` at the bottom.
 
-When the mark changes, change `Arrivato/AppIcon.icon`, `logo.svg` and `social-preview.svg` together, export `social-preview.png` again at 1280 by 640, and upload it again.
+When the mark changes, change `Arrivato/AppIcon.icon`, `logo.svg`, `social-preview.svg` and the two shapes in `site/layouts/_partials/header.html` together, export `social-preview.png` again at 1280 by 640, and upload it again.
