@@ -1017,6 +1017,7 @@ td:last-child {
   }
 
   body.home,
+  body.home main,
   .masthead,
   .hero {
     background: none;
