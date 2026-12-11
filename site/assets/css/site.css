@@ -222,9 +222,15 @@ body.home {
   background: var(--field-top);
 }
 
-body.home main,
 body.home .site-footer {
   background: var(--paper);
+}
+
+/* Paper from a little way down only: behind the top of the field main is
+   teal too, so that no paper can show as a hairline where the field meets
+   the bar above it. */
+body.home main {
+  background: linear-gradient(to bottom, var(--field-top) 4rem, var(--paper) 4rem);
 }
 
 /* The space above the foot is inside the paper here, not a margin that
