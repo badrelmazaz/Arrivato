@@ -18,6 +18,11 @@ pre-commit:
       glob: ".github/workflows/*.{yml,yaml}"
       run: mise exec -- actionlint {staged_files}
 
+    - name: stylesheet
+      glob: "site/assets/css/*.css"
+      run: mise exec -- biome ci --error-on-warnings {staged_files}
+      fail_text: "The website's stylesheet has a mistake or is not formatted. Run `mise run format:site` and stage the result."
+
     # iCloud and Finder make copies named "file 2.swift". Under Arrivato/ such
     # a copy would be compiled into the app.
     - name: duplicate-files
