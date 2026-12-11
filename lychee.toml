@@ -4,6 +4,9 @@
 #                            headings; no network, also run by CI
 #   mise run lint:docs:web   the same, plus links to other websites
 #
+# mise run site:check reads this file too, for the links between the built
+# pages of the website.
+#
 # Options: https://lychee.cli.rs/guides/config/
 
 # Also check that "#heading" parts of links lead to a heading.

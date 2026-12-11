@@ -64,10 +64,11 @@ jobs:
           workflows=false
           site=false
           while IFS= read -r file; do
-            # What the website is built from: its own folder, the files it
-            # takes from the rest of the repository, and the tool versions.
+            # What the website is built from and checked with: its own folder,
+            # the files it takes from the rest of the repository, the checks'
+            # own files, and the tool versions.
             case "$file" in
-              site/* | assets/* | PRIVACY.md | CHANGELOG.md | mise.toml | mise.lock) site=true ;;
+              site/* | assets/* | PRIVACY.md | CHANGELOG.md | biome.json | lychee.toml | scripts/check-site.sh | mise.toml | mise.lock) site=true ;;
             esac
             # What the UI tests exercise: the screens, the app's start-up and
             # the tests themselves.
@@ -81,7 +82,7 @@ jobs:
               scripts/pick-simulator.sh | scripts/coverage-summary.py) code=true ;;
               # The lint tasks and the versions of their tools live here.
               mise.toml | mise.lock) workflows=true ;;
-              *.md | docs/* | site/* | assets/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | cliff.toml | lychee.toml | .editorconfig | .gitattributes | .gitignore) ;;
+              *.md | docs/* | site/* | assets/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | cliff.toml | lychee.toml | biome.json | .editorconfig | .gitattributes | .gitignore) ;;
               *) code=true ;;
             esac
           done <<< "$files"
@@ -294,6 +295,16 @@ jobs:
       - name: Build the website
         if: needs.changes.outputs.site == 'true'
         run: mise run site:build
+
+      - name: Check the website's stylesheet
+        if: needs.changes.outputs.site == 'true'
+        run: mise run lint:site
+
+      # Links and anchors between the built pages, and that the pages hold no
+      # script and load nothing from another server.
+      - name: Check the built website
+        if: needs.changes.outputs.site == 'true'
+        run: mise run site:check
 
       - name: Lint the workflows
         if: needs.changes.outputs.workflows == 'true'

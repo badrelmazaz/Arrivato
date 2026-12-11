@@ -12,6 +12,8 @@ min_version = "2026.12.0"
 [tools]
 actionlint = "1.7.12"
 betterleaks = "1.10.1"
+# Checks and formats the website's stylesheet.
+biome = "2.6.10"
 # Writes CHANGELOG.md and works out the next version from the commits on main.
 git-cliff = "2.14.2"
 # Builds the website in site/. The standard build: the site has no Sass, which is what the extended build is for.
@@ -86,8 +88,17 @@ description = "Format the Swift sources in place"
 run = "xcrun swift-format format --in-place --recursive --configuration .swift-format {{vars.swift_sources}}"
 
 [tasks.lint]
-description = "Check formatting, the project file, the scripts, the workflows and the links in the docs"
-depends = ["lint:swift", "lint:project", "lint:scripts", "lint:workflows", "lint:docs"]
+description = "Check formatting, the project file, the scripts, the workflows, the links in the docs and the website's stylesheet"
+depends = ["lint:swift", "lint:project", "lint:scripts", "lint:workflows", "lint:docs", "lint:site"]
+
+[tasks."lint:site"]
+description = "Check the website's stylesheet for mistakes and formatting"
+# biome.json says which files and which rules. A warning fails too.
+run = "biome ci --error-on-warnings"
+
+[tasks."format:site"]
+description = "Format the website's stylesheet in place and apply the safe fixes"
+run = "biome check --write"
 
 [tasks."lint:docs"]
 description = "Check the links between the Markdown files and to their headings"
@@ -121,12 +132,17 @@ run = "betterleaks git . --no-banner --redact"
 
 [tasks.ci]
 description = "The CI checks that can run on this Mac"
-depends = ["lint", "secrets", "site:build", "test", "test:ui"]
+depends = ["lint", "secrets", "site:check", "test", "test:ui"]
 
 [tasks."site:build"]
 description = "Build the website into site/public"
-# A page that links to one that does not exist stops the build.
-run = "hugo --source site --gc --minify"
+# A page that links to one that does not exist stops the build, and so does
+# any warning.
+run = "hugo --source site --gc --minify --panicOnWarning"
+
+[tasks."site:check"]
+description = "Build the website strictly and check the built pages: links, anchors, no script, nothing from other servers"
+run = "scripts/check-site.sh"
 
 [tasks."site:serve"]
 description = "Show the website at http://localhost:1313/Arrivato/ and rebuild it as files change"
