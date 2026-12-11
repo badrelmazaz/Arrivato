@@ -16,8 +16,8 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 | Build | `mise run build` |
 | Unit and integration tests, with coverage | `mise run test`, then `mise run coverage` (one class: `mise run test ArrivatoTests/ArrivalDeciderTests`) |
 | UI tests | `mise run test:ui` |
-| Lint (format, project file, scripts, workflows, links in the docs) | `mise run lint` (the docs alone: `mise run lint:docs`) |
-| Format Swift sources | `mise run format` |
+| Lint (format, project file, shell and Python scripts, workflows, links in the docs) | `mise run lint` (the docs alone: `mise run lint:docs`; the Python scripts alone: `mise run lint:python`) |
+| Format the Swift sources and the Python scripts | `mise run format` |
 | Scan history for secrets | `mise run secrets` |
 | Build the website, or watch it while editing | `mise run site:build`, `mise run site:serve` |
 | Preview the next release, or draft its App Store text | `mise run changelog`, `mise run changelog:appstore` |
@@ -33,7 +33,7 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 - `Arrivato/Views/`: SwiftUI screens.
 - `ArrivatoTests/`: unit and integration tests. Services are tested through stand-ins for notifications, location, geofences and the clock (`Support/TestDoubles.swift`). New tests use Swift Testing.
 - `ArrivatoUITests/`: a few UI tests that drive the app in the simulator. `Arrivato/UITestMode.swift` gives them an empty store and a fixed search answer.
-- `site/`: the website for people who use the app, built by Hugo with the Hextra theme. Pages are Markdown under `site/content/`. The privacy page and the "What's new" page show `PRIVACY.md` and `CHANGELOG.md` from the top of the repository; edit those, not copies.
+- `site/`: the website for people who use the app, built by Hugo. There is no theme: the layouts are in `site/layouts/` and the one stylesheet is `site/assets/css/site.css`, with no script. Pages are Markdown under `site/content/`; the words of the home page are in `site/content/_index.md`. The privacy page and the "What's new" page show `PRIVACY.md` and `CHANGELOG.md` from the top of the repository; edit those, not copies.
 - What is and is not tested: [docs/testing.md](docs/testing.md).
 - The Xcode project uses synchronized folders: a file added under `Arrivato/` or `ArrivatoTests/` joins its target automatically. Do not hand-edit `project.xcproj`; use `xcrun xcodeproj` and run `xcrun xcprojformatter --update Arrivato.xcodeproj`.
 
@@ -43,10 +43,10 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 - **Pull requests only.** Never push to `main`. Work on a `feat/`, `fix/`, `chore/` or `docs/` branch.
 - **Signed commits** with a GitHub no-reply email. Do not change the signing or email configuration. If signing fails, stop and ask the owner; do not commit unsigned.
 - **Commit at each meaningful checkpoint**, one topic per commit, with a `type(scope): emoji description` message, for example `fix(alerts): 🐛 stop repeating after Got it`. `scripts/check-title.sh` has the types and the emoji.
-- **The website follows the same privacy rule.** It loads nothing from other servers: no fonts, scripts, images or analytics from another host. A file that is needed goes into `site/assets/lib/` with its source and checksum.
+- **The website follows the same privacy rule.** It loads nothing from other servers: no fonts, scripts, images or analytics from another host. A file that is needed is copied in with its source, licence and checksum, as the typeface is in `site/assets/fonts/`.
 - **Help pages describe the app as it is.** A change to a screen, a label or an alert's timing updates the page under `site/content/help/` in the same pull request.
 - **No secrets** in the repository, in commit messages or in logs.
-- **No new dependencies** without the owner's agreement. The app has none. The website has two: its theme, Hextra, and the search library in `site/assets/lib/`.
+- **No new dependencies** without the owner's agreement. The app has none. The website has one: its typeface, Jost, in `site/assets/fonts/`.
 - **Research before deciding.** Before adopting a tool or API, check its current documentation and release state. Read the records in `docs/decisions/` before proposing a different approach to something they cover. Record a decision about the app as a new file there, and a choice of development tool in `docs/engineering.md`.
 - Put pure logic in `Models/` and cover it with unit tests. Keep SwiftUI views thin. A change to a service comes with a test that drives it through the stand-ins.
 - Never put the repository inside an iCloud-synced folder; iCloud creates conflict copies ("name 2.swift") that end up in the build.
