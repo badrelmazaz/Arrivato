@@ -15,7 +15,7 @@ You need a Mac with Xcode 27.2 and [mise](https://mise.jdx.dev), which installs 
 
 `mise tasks` lists the common tasks: `build`, `test`, `coverage`, `test:ui`, `lint`, `lint:docs`, `format`, `secrets` and `ci`. Run one with `mise run <task>`; `mise run test --help` shows its options, such as running a single test class or choosing the simulator. What the tests cover, and what they cannot, is in [docs/testing.md](docs/testing.md).
 
-The git hooks check what you commit and push: no secrets, formatted Swift, valid workflows, no accidental copies such as `file 2.swift`, no pushes to `main`, signed commits with a GitHub no-reply email. CI repeats these checks, so a skipped hook cannot land unchecked code. To skip the hooks once, use `LEFTHOOK=0 git commit ...`; to skip only the push rules in an emergency, `ARRIVATO_SKIP_PUSH_CHECKS=1 git push ...`.
+The git hooks check what you commit and push: no secrets, formatted Swift, Python scripts that pass ruff and ty, valid workflows, no accidental copies such as `file 2.swift`, no pushes to `main`, signed commits with a GitHub no-reply email. CI repeats these checks, so a skipped hook cannot land unchecked code. To skip the hooks once, use `LEFTHOOK=0 git commit ...`; to skip only the push rules in an emergency, `ARRIVATO_SKIP_PUSH_CHECKS=1 git push ...`.
 
 Run the unit tests in Xcode with Product > Test, or from Terminal:
 
