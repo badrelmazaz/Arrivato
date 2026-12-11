@@ -64,10 +64,11 @@ jobs:
           workflows=false
           site=false
           while IFS= read -r file; do
-            # What the website is built from: its own folder, the files it
-            # takes from the rest of the repository, and the tool versions.
+            # What the website is built from and checked with: its own folder,
+            # the files it takes from the rest of the repository, the checks'
+            # own files, and the tool versions.
             case "$file" in
-              site/* | assets/* | PRIVACY.md | CHANGELOG.md | biome.json | scripts/check-site.sh | mise.toml | mise.lock) site=true ;;
+              site/* | assets/* | PRIVACY.md | CHANGELOG.md | biome.json | lychee.toml | scripts/check-site.sh | mise.toml | mise.lock) site=true ;;
             esac
             # What the UI tests exercise: the screens, the app's start-up and
             # the tests themselves.

@@ -1,8 +1,9 @@
 name: Website
 
-# Builds the website in site/ and publishes it to GitHub Pages, whenever
-# something it is built from changes on main. Pull requests only build it, in
-# the "Repository checks" job of ci.yml.
+# Builds the website in site/, publishes it to GitHub Pages and checks the
+# published pages, whenever something it is built from changes on main. Pull
+# requests build and check it without publishing, in the "Repository checks"
+# job of ci.yml.
 on:
   push:
     branches: [main]
@@ -82,6 +83,8 @@ jobs:
 
   # A publication that GitHub accepted is not yet a site that works. This
   # asks the public address for the version just built and for its main pages.
+  # Run again by itself after a newer publication, it fails: the address no
+  # longer serves this run's commit.
   verify:
     name: Check the published website
     needs: deploy

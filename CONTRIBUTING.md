@@ -15,7 +15,7 @@ You need a Mac with Xcode 27.2 and [mise](https://mise.jdx.dev), which installs 
 
 `mise tasks` lists the common tasks: `build`, `test`, `coverage`, `test:ui`, `lint`, `lint:docs`, `format`, `secrets` and `ci`. Run one with `mise run <task>`; `mise run test --help` shows its options, such as running a single test class or choosing the simulator. What the tests cover, and what they cannot, is in [docs/testing.md](docs/testing.md).
 
-The git hooks check what you commit and push: no secrets, formatted Swift, valid workflows, no accidental copies such as `file 2.swift`, no pushes to `main`, signed commits with a GitHub no-reply email. CI repeats these checks, so a skipped hook cannot land unchecked code. To skip the hooks once, use `LEFTHOOK=0 git commit ...`; to skip only the push rules in an emergency, `ARRIVATO_SKIP_PUSH_CHECKS=1 git push ...`.
+The git hooks check what you commit and push: no secrets, formatted Swift, valid workflows, a website stylesheet without mistakes, no accidental copies such as `file 2.swift`, no pushes to `main`, signed commits with a GitHub no-reply email. CI repeats these checks, so a skipped hook cannot land unchecked code. To skip the hooks once, use `LEFTHOOK=0 git commit ...`; to skip only the push rules in an emergency, `ARRIVATO_SKIP_PUSH_CHECKS=1 git push ...`.
 
 Run the unit tests in Xcode with Product > Test, or from Terminal:
 
@@ -97,7 +97,7 @@ once there is a signing identity and an App Store account.
 
 The website for people who use the app is in `site/`: Markdown pages under `site/content/`, built by [Hugo](https://gohugo.io) from the layouts in `site/layouts/` and one stylesheet, `site/assets/css/site.css`. There is no theme and no script. `mise run site:serve` shows it at <http://localhost:1313/Arrivato/> and rebuilds as you edit; `mise run site:build` builds it once, as CI does. Merging to `main` publishes it to GitHub Pages (`.github/workflows/site.yml`), and the last job of that workflow asks the public address for the new version and its main pages.
 
-Before you push a change to the website, `mise run site:check` builds it strictly (a warning from Hugo stops it) and checks the built pages: every link and every `#heading` leads somewhere, there is no script, and nothing is loaded from another server. `mise run lint:site` checks the stylesheet with [Biome](https://biomejs.dev), and `mise run format:site` formats it; the commit hook runs the check on a stylesheet you stage.
+Before you push a change to the website, `mise run site:check` builds it strictly (a warning from Hugo stops it) and checks the built pages: every link between the pages and every `#heading` leads somewhere, there is no script, and nothing is loaded from another server. `mise run lint:site` checks the stylesheet with [Biome](https://biomejs.dev), and `mise run format:site` formats it; the commit hook runs the check on a stylesheet you stage.
 
 A change to a screen, a label or the timing of an alert updates the help page that describes it. The site loads nothing from other servers; keep it that way. Its look is a transit line with stops on it and one amber stop, as in the mark; the comment at the top of the stylesheet describes it.
 
