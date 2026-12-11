@@ -72,16 +72,16 @@ jobs:
             # What the UI tests exercise: the screens, the app's start-up and
             # the tests themselves.
             case "$file" in
-              Arrivato/Views/* | Arrivato/ArrivatoApp.swift | Arrivato/UITestMode.swift | ArrivatoUITests/* | *.xctestplan | *.xcscheme | scripts/pick-simulator.sh | .github/workflows/*) ui=true ;;
+              Arrivato/Views/* | Arrivato/ArrivatoApp.swift | Arrivato/UITestMode.swift | ArrivatoUITests/* | *.xctestplan | *.xcscheme | scripts/pick-simulator.py | .github/workflows/*) ui=true ;;
             esac
             case "$file" in
               "") ;;
               .github/workflows/*) workflows=true; code=true ;;
               .github/dependabot.yml | .github/actionlint.yaml) workflows=true ;;
-              scripts/pick-simulator.sh | scripts/coverage-summary.py) code=true ;;
+              scripts/pick-simulator.py | scripts/coverage-summary.py) code=true ;;
               # The lint tasks and the versions of their tools live here.
               mise.toml | mise.lock) workflows=true ;;
-              *.md | docs/* | site/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | cliff.toml | lychee.toml | .editorconfig | .gitattributes | .gitignore) ;;
+              *.md | docs/* | site/* | LICENSE | .github/* | scripts/* | lefthook.yml | mise.* | cliff.toml | lychee.toml | ruff.toml | .editorconfig | .gitattributes | .gitignore) ;;
               *) code=true ;;
             esac
           done <<< "$files"
@@ -128,9 +128,18 @@ jobs:
       - name: Check formatting
         run: xcrun swift-format lint --strict --recursive --configuration .swift-format Arrivato ArrivatoTests ArrivatoUITests
 
+      # The one tool this job takes from mise.toml: uv runs the Python
+      # scripts below, with the Python version they ask for.
+      - name: Install uv
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.4
+          install_args: uv
+          cache: true
+
       - name: Pick an iPhone simulator
         id: simulator
-        run: echo "udid=$(scripts/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
+        run: echo "udid=$(scripts/pick-simulator.py)" >> "$GITHUB_OUTPUT"
 
       # The "Arrivato" test plan: unit and integration tests, in random
       # order, with code coverage.
@@ -192,9 +201,17 @@ jobs:
         with:
           persist-credentials: false
 
+      # uv runs the Python script below, with the Python version it asks for.
+      - name: Install uv
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.4
+          install_args: uv
+          cache: true
+
       - name: Pick an iPhone simulator
         id: simulator
-        run: echo "udid=$(scripts/pick-simulator.sh)" >> "$GITHUB_OUTPUT"
+        run: echo "udid=$(scripts/pick-simulator.py)" >> "$GITHUB_OUTPUT"
 
       # A test that fails is tried once more: the simulator is slow when cold.
       - name: Run UI tests
@@ -284,6 +301,11 @@ jobs:
 
       - name: Check the shell scripts
         run: mise run lint:scripts
+
+      # ruff for lint rules and formatting, ty for types, and uv sets up the
+      # Python each script asks for.
+      - name: Check the Python scripts
+        run: mise run lint:python
 
       # Links between the Markdown files and to their headings. It does not
       # use the network, so a website that is down cannot fail a pull request.

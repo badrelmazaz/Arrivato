@@ -1,4 +1,10 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --managed-python --script
+# uv runs this file with the Python version named below, which it downloads
+# when it is missing. See "Python scripts" in docs/engineering.md.
+# /// script
+# requires-python = "==3.15.*"
+# dependencies = []
+# ///
 """Check or apply the GitHub settings this repository is meant to have.
 
     scripts/github-settings.py --check [owner/repo]   # report only
@@ -19,6 +25,8 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Callable
+from typing import Any
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -57,12 +65,14 @@ class Failed(Exception):
     """The call itself went wrong: a rejected value, no network, no login."""
 
 
-def api(method, path, body=None):
+def api(method: str, path: str, body: object = None) -> Any:  # noqa: ANN401, the answers have no single shape
     command = ["gh", "api", "-X", method, path]
     if body is not None:
         command += ["--input", "-"]
-    result = subprocess.run(command, input=json.dumps(body) if body is not None else None,
-                            capture_output=True, text=True)
+    # The exit status is looked at below, to tell "not available" from "failed".
+    result = subprocess.run(
+        command, input=json.dumps(body) if body is not None else None, capture_output=True, text=True, check=False
+    )
     if result.returncode != 0:
         try:
             answer = json.loads(result.stdout)
@@ -79,7 +89,7 @@ def api(method, path, body=None):
     return json.loads(result.stdout) if result.stdout.strip() else {}
 
 
-def covers(current, wanted):
+def covers(current: object, wanted: object) -> bool:
     """True when `current` has everything in `wanted`.
 
     GitHub answers with more than was sent (defaults, ids, fields added
@@ -100,17 +110,26 @@ def covers(current, wanted):
     return current == wanted
 
 
+def wanted_rulesets() -> list[dict[str, Any]]:
+    """The rulesets in .github/rulesets, in the order of their file names."""
+    rulesets = []
+    for path in sorted(glob.glob(os.path.join(ROOT, ".github", "rulesets", "*.json"))):
+        with open(path, encoding="utf-8") as file:
+            rulesets.append(json.load(file))
+    return rulesets
+
+
 class Run:
-    def __init__(self, repo, apply):
+    def __init__(self, repo: str, apply: bool) -> None:
         self.repo = repo
         self.apply = apply
         self.counts = {"ok": 0, "changed": 0, "would change": 0, "not available": 0, "failed": 0}
 
-    def report(self, state, name, detail=""):
+    def report(self, state: str, name: str, detail: str = "") -> None:
         self.counts[state] += 1
         print(f"{state:>13}  {name}" + (f": {detail}" if detail else ""))
 
-    def setting(self, name, read, wanted, write):
+    def setting(self, name: str, read: Callable[[], object], wanted: object, write: Callable[[], object]) -> None:
         """Compares one setting and, when applying, writes it if it differs."""
         try:
             current = read()
@@ -140,107 +159,145 @@ class Run:
 
     # Each group below is one area of the repository settings.
 
-    def repository(self):
+    def repository(self) -> None:
         try:
             repo = api("GET", f"repos/{self.repo}")
         except (Unavailable, Failed) as error:
             sys.exit(f"Cannot read {self.repo}: {error}")
         print(f"{self.repo} is {repo['visibility']}.\n")
         for key, wanted in REPOSITORY.items():
-            self.setting(key, lambda key=key: repo.get(key), wanted,
-                         lambda key=key, wanted=wanted: api("PATCH", f"repos/{self.repo}", {key: wanted}))
+            self.setting(
+                key,
+                lambda key=key: repo.get(key),
+                wanted,
+                lambda key=key, wanted=wanted: api("PATCH", f"repos/{self.repo}", {key: wanted}),
+            )
         analysis = repo.get("security_and_analysis") or {}
         for key, wanted in SECURITY.items():
-            def read(key=key):
+
+            def read(key: str = key) -> str:
                 if key not in analysis:
                     raise Unavailable("not offered for this repository")
                 return analysis[key]["status"]
-            self.setting(key, read, wanted,
-                         lambda key=key, wanted=wanted: api(
-                             "PATCH", f"repos/{self.repo}", {"security_and_analysis": {key: {"status": wanted}}}))
 
-    def actions(self):
+            self.setting(
+                key,
+                read,
+                wanted,
+                lambda key=key, wanted=wanted: api(
+                    "PATCH", f"repos/{self.repo}", {"security_and_analysis": {key: {"status": wanted}}}
+                ),
+            )
+
+    def actions(self) -> None:
         base = f"repos/{self.repo}/actions/permissions"
-        self.setting("actions: only selected actions, pinned to a commit",
-                     lambda: {k: api("GET", base).get(k) for k in ("allowed_actions", "sha_pinning_required")},
-                     {"allowed_actions": "selected", "sha_pinning_required": True},
-                     lambda: api("PUT", base, {"enabled": True, "allowed_actions": "selected", "sha_pinning_required": True}))
+        self.setting(
+            "actions: only selected actions, pinned to a commit",
+            lambda: {k: api("GET", base).get(k) for k in ("allowed_actions", "sha_pinning_required")},
+            {"allowed_actions": "selected", "sha_pinning_required": True},
+            lambda: api("PUT", base, {"enabled": True, "allowed_actions": "selected", "sha_pinning_required": True}),
+        )
         wanted = {"github_owned_allowed": True, "verified_allowed": False, "patterns_allowed": sorted(ALLOWED_ACTIONS)}
 
-        def read_selected():
+        def read_selected() -> dict[str, Any]:
             current = api("GET", f"{base}/selected-actions")
             current["patterns_allowed"] = sorted(current.get("patterns_allowed", []))
             return current
-        self.setting("actions: allowed third-party actions", read_selected, wanted,
-                     lambda: api("PUT", f"{base}/selected-actions", wanted))
-        wanted_token = {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": False}
-        self.setting("actions: read-only token, may not approve pull requests",
-                     lambda: api("GET", f"{base}/workflow"), wanted_token,
-                     lambda: api("PUT", f"{base}/workflow", wanted_token))
-        self.setting("actions: logs and artifacts kept for 14 days",
-                     lambda: api("GET", f"{base}/artifact-and-log-retention").get("days"), 14,
-                     lambda: api("PUT", f"{base}/artifact-and-log-retention", {"days": 14}))
-        self.setting("actions: outside contributors' workflows wait for approval",
-                     lambda: api("GET", f"{base}/fork-pr-contributor-approval").get("approval_policy"),
-                     "all_external_contributors",
-                     lambda: api("PUT", f"{base}/fork-pr-contributor-approval",
-                                 {"approval_policy": "all_external_contributors"}))
 
-    def security(self):
-        def alerts():
+        self.setting(
+            "actions: allowed third-party actions",
+            read_selected,
+            wanted,
+            lambda: api("PUT", f"{base}/selected-actions", wanted),
+        )
+        wanted_token = {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": False}
+        self.setting(
+            "actions: read-only token, may not approve pull requests",
+            lambda: api("GET", f"{base}/workflow"),
+            wanted_token,
+            lambda: api("PUT", f"{base}/workflow", wanted_token),
+        )
+        self.setting(
+            "actions: logs and artifacts kept for 14 days",
+            lambda: api("GET", f"{base}/artifact-and-log-retention").get("days"),
+            14,
+            lambda: api("PUT", f"{base}/artifact-and-log-retention", {"days": 14}),
+        )
+        self.setting(
+            "actions: outside contributors' workflows wait for approval",
+            lambda: api("GET", f"{base}/fork-pr-contributor-approval").get("approval_policy"),
+            "all_external_contributors",
+            lambda: api(
+                "PUT", f"{base}/fork-pr-contributor-approval", {"approval_policy": "all_external_contributors"}
+            ),
+        )
+
+    def security(self) -> None:
+        def alerts() -> bool:
             try:
                 api("GET", f"repos/{self.repo}/vulnerability-alerts")
                 return True
             except Unavailable:
                 return False
-        self.setting("dependabot alerts", alerts, True,
-                     lambda: api("PUT", f"repos/{self.repo}/vulnerability-alerts"))
-        self.setting("dependabot security updates",
-                     lambda: api("GET", f"repos/{self.repo}/automated-security-fixes").get("enabled"), True,
-                     lambda: api("PUT", f"repos/{self.repo}/automated-security-fixes"))
-        self.setting("private vulnerability reporting",
-                     lambda: api("GET", f"repos/{self.repo}/private-vulnerability-reporting").get("enabled"), True,
-                     lambda: api("PUT", f"repos/{self.repo}/private-vulnerability-reporting"))
-        # A published release, its tag and its files can then no longer be changed.
-        self.setting("immutable releases",
-                     lambda: api("GET", f"repos/{self.repo}/immutable-releases").get("enabled"), True,
-                     lambda: api("PUT", f"repos/{self.repo}/immutable-releases"))
-        self.setting("code scanning (CodeQL default setup)",
-                     lambda: api("GET", f"repos/{self.repo}/code-scanning/default-setup").get("state"), "configured",
-                     lambda: api("PATCH", f"repos/{self.repo}/code-scanning/default-setup", {"state": "configured"}))
 
-    def pages(self):
-        def read():
+        self.setting("dependabot alerts", alerts, True, lambda: api("PUT", f"repos/{self.repo}/vulnerability-alerts"))
+        self.setting(
+            "dependabot security updates",
+            lambda: api("GET", f"repos/{self.repo}/automated-security-fixes").get("enabled"),
+            True,
+            lambda: api("PUT", f"repos/{self.repo}/automated-security-fixes"),
+        )
+        self.setting(
+            "private vulnerability reporting",
+            lambda: api("GET", f"repos/{self.repo}/private-vulnerability-reporting").get("enabled"),
+            True,
+            lambda: api("PUT", f"repos/{self.repo}/private-vulnerability-reporting"),
+        )
+        # A published release, its tag and its files can then no longer be changed.
+        self.setting(
+            "immutable releases",
+            lambda: api("GET", f"repos/{self.repo}/immutable-releases").get("enabled"),
+            True,
+            lambda: api("PUT", f"repos/{self.repo}/immutable-releases"),
+        )
+        self.setting(
+            "code scanning (CodeQL default setup)",
+            lambda: api("GET", f"repos/{self.repo}/code-scanning/default-setup").get("state"),
+            "configured",
+            lambda: api("PATCH", f"repos/{self.repo}/code-scanning/default-setup", {"state": "configured"}),
+        )
+
+    def pages(self) -> None:
+        def read() -> str | None:
             try:
                 return api("GET", f"repos/{self.repo}/pages").get("build_type")
             except Unavailable:
                 # "Not found" is also the answer while Pages is switched off.
                 return None
 
-        def write():
+        def write() -> None:
             method = "POST" if read() is None else "PUT"
             api(method, f"repos/{self.repo}/pages", {"build_type": "workflow"})
+
         # "workflow": the site is whatever the "Website" workflow publishes,
         # not a branch or a folder.
         self.setting("pages: published by the Website workflow", read, "workflow", write)
 
-    def rulesets(self):
+    def rulesets(self) -> None:
         try:
             existing = {r["name"]: r["id"] for r in api("GET", f"repos/{self.repo}/rulesets")}
         except Unavailable as error:
-            for path in sorted(glob.glob(os.path.join(ROOT, ".github", "rulesets", "*.json"))):
-                name = json.load(open(path))["name"]
-                self.report("not available", f"ruleset: {name}", str(error))
+            for wanted in wanted_rulesets():
+                self.report("not available", f"ruleset: {wanted['name']}", str(error))
             return
         except Failed as error:
             self.report("failed", "rulesets", str(error))
             return
-        for path in sorted(glob.glob(os.path.join(ROOT, ".github", "rulesets", "*.json"))):
-            wanted = json.load(open(path))
+        for wanted in wanted_rulesets():
             name = wanted["name"]
             identifier = existing.get(name)
 
-            def read(identifier=identifier):
+            def read(identifier: int | None = identifier, wanted: dict[str, Any] = wanted) -> dict[str, Any] | None:
                 if identifier is None:
                     return None
                 current = api("GET", f"repos/{self.repo}/rulesets/{identifier}")
@@ -248,15 +305,16 @@ class Run:
                 current.setdefault("bypass_actors", [])
                 return {key: current.get(key) for key in wanted}
 
-            def write(identifier=identifier, wanted=wanted):
+            def write(identifier: int | None = identifier, wanted: dict[str, Any] = wanted) -> None:
                 if identifier is None:
                     api("POST", f"repos/{self.repo}/rulesets", wanted)
                 else:
                     api("PUT", f"repos/{self.repo}/rulesets/{identifier}", wanted)
+
             self.setting(f"ruleset: {name}", read, wanted, write)
 
 
-def main():
+def main() -> None:
     arguments = sys.argv[1:]
     if not arguments or arguments[0] not in ("--check", "--apply"):
         sys.exit(__doc__)

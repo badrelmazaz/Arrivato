@@ -21,8 +21,14 @@ hugo = "0.171.2"
 lefthook = "2.3.1"
 # Checks the links in the Markdown files.
 lychee = "0.24.2"
+# Lints and formats the Python scripts in scripts/.
+ruff = "0.17.6"
 # Checks the shell scripts, and the shell inside the workflows through actionlint.
 shellcheck = "0.11.0"
+# Type-checks the Python scripts.
+ty = "1.3.0"
+# Runs the Python scripts, with the Python version they ask for.
+uv = "0.13.13"
 zizmor = "1.33.1"
 
 [settings]
@@ -84,12 +90,15 @@ xcodebuild test -project {{vars.project}} -scheme {{vars.scheme}} -testPlan Arri
 """
 
 [tasks.format]
-description = "Format the Swift sources in place"
-run = "xcrun swift-format format --in-place --recursive --configuration .swift-format {{vars.swift_sources}}"
+description = "Format the Swift sources and the Python scripts in place"
+run = [
+    "xcrun swift-format format --in-place --recursive --configuration .swift-format {{vars.swift_sources}}",
+    "ruff format",
+]
 
 [tasks.lint]
 description = "Check formatting, the project file, the scripts, the workflows and the links in the docs"
-depends = ["lint:swift", "lint:project", "lint:scripts", "lint:workflows", "lint:docs"]
+depends = ["lint:swift", "lint:project", "lint:scripts", "lint:python", "lint:workflows", "lint:docs"]
 
 [tasks."lint:docs"]
 description = "Check the links between the Markdown files and to their headings"
@@ -103,6 +112,18 @@ run = "lychee --config lychee.toml {{vars.docs}}"
 [tasks."lint:scripts"]
 description = "Check the shell scripts"
 run = "shellcheck scripts/*.sh"
+
+[tasks."lint:python"]
+description = "Check the Python scripts: lint rules, formatting, types, and that uv can run them"
+run = [
+    "ruff check",
+    "ruff format --check",
+    "ty check",
+    # Sets up what each script's header asks for, without running the script.
+    # A Python version this uv cannot provide fails here, on any machine, and
+    # not only where the script is used.
+    'for script in scripts/*.py; do uv sync --quiet --managed-python --script "$script" || exit 1; done',
+]
 
 [tasks."lint:swift"]
 description = "Check that the Swift sources are formatted"
