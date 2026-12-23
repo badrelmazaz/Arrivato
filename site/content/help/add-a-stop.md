@@ -37,7 +37,7 @@ Move the slider under **Alert me** to be warned earlier or later, from 150 m to 
 
 ## Only at your usual times
 
-Switch on **Only at my usual times** and choose the days and hours you normally ride. Outside those times, passing the stop does nothing. This is useful for a stop you also pass on other journeys.
+Switch on **Only at my usual times** and choose the days and hours you normally ride. Outside those times, passing the stop does nothing. The alert can come up to 10 minutes before they begin, so that a ride that is a little early is not missed. This is useful for a stop you also pass on other journeys.
 
 ## Save
 

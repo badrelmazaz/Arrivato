@@ -200,6 +200,24 @@ struct StopMonitorTests {
         #expect(world.rides.ride?.stopID == stop.id)
     }
 
+    @Test("Coming near just before the usual times begin still alerts")
+    func shortlyBeforeSchedule() async throws {
+        let stop = try save(TestStops.tram())
+        stop.usesSchedule = true
+        stop.weekdays = [1, 2, 3, 4, 5, 6, 7]
+        stop.startMinute = 7 * 60
+        stop.endMinute = 9 * 60
+        let calendar = Calendar.current
+        let early = try #require(calendar.date(bySettingHour: 6, minute: 40, second: 0, of: world.clock.now))
+        let justBefore = try #require(calendar.date(bySettingHour: 6, minute: 59, second: 0, of: world.clock.now))
+
+        await handle([entered(stop, at: early)])
+        #expect(world.rides.ride == nil)
+
+        await handle([entered(stop, at: justBefore)])
+        #expect(world.rides.ride?.stopID == stop.id)
+    }
+
     @Test("GPS jitter at the edge does not alert twice within ten minutes")
     func cooldown() async throws {
         let stop = try save(TestStops.tram())
