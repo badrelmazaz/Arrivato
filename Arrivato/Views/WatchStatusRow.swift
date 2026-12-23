@@ -22,6 +22,12 @@ struct WatchStatusRow: View {
                 message: "Switch on the stop you are riding to.",
                 systemImage: "bell.slash.fill",
                 tint: .secondary)
+        case .outsideTimes:
+            NoticeRow(
+                title: "No alert at this time",
+                message: "It is outside the usual times of your stops. Tap a stop to change them.",
+                systemImage: "clock.badge.xmark",
+                tint: Color(.statusWarning))
         case .problem(let row):
             VStack(alignment: .leading) {
                 NoticeRow(

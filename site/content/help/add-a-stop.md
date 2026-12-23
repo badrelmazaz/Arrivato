@@ -45,7 +45,7 @@ Tap **Save**. The stop is switched on from then on.
 
 ## Switch a stop on or off
 
-Use the switch next to the stop in the list, as you would for an alarm. Tap the stop itself to change it.
+Use the switch next to the stop in the list, as you would for an alarm. Tap the stop itself to change it. Switching off a stop during a ride to it ends that ride.
 
 ## How many stops
 

@@ -9,23 +9,29 @@ import Foundation
 /// It only says so when nothing is known to be in the way of an alert. A
 /// promise the phone cannot keep is worse than none.
 enum WatchStatus: Equatable {
-    /// Everything is in place and this many stops are watched.
+    /// Everything is in place and this many stops can alert at this time.
     case ready(stops: Int)
     /// Every saved stop is switched off.
     case allOff
+    /// Stops are switched on, but it is outside the usual times of all of them.
+    case outsideTimes
     /// Something would stop or weaken the alert. The first problem found.
     case problem(AlertReadiness.Row)
 
     /// - Parameters:
-    ///   - enabledStops: how many saved stops are switched on.
+    ///   - stops: every saved stop, in the order they are watched.
     ///   - maxStops: how many iOS watches at once.
-    init(enabledStops: Int, maxStops: Int, readiness: AlertReadiness) {
+    init(stops: [Stop], maxStops: Int, readiness: AlertReadiness, at date: Date) {
+        let watched = stops.filter(\.isEnabled).prefix(maxStops)
+        let active = watched.count { $0.isActive(at: date) }
         if let problem = readiness.warnings.first {
             self = .problem(problem)
-        } else if enabledStops == 0 {
+        } else if watched.isEmpty {
             self = .allOff
+        } else if active == 0 {
+            self = .outsideTimes
         } else {
-            self = .ready(stops: min(enabledStops, maxStops))
+            self = .ready(stops: active)
         }
     }
 }

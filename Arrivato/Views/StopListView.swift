@@ -67,10 +67,15 @@ struct StopListView: View {
         }
         // A ride opens by itself, and again when it is time to get off.
         .onChange(of: ride?.stopID, initial: true) { _, stopID in
-            if stopID != nil, !isCovered { isRideOpen = true }
+            guard stopID != nil else { return }
+            // The offer of a test must not hold back a real ride.
+            isOfferingDemo = false
+            if !isCovered { isRideOpen = true }
         }
         .onChange(of: rides.isCalling && !isCovered) { _, mustShow in
-            if mustShow { isRideOpen = true }
+            guard mustShow else { return }
+            isOfferingDemo = false
+            isRideOpen = true
         }
         .onChange(of: scenePhase) { _, phase in
             // The permissions may have been changed in Settings meanwhile.
@@ -101,11 +106,13 @@ struct StopListView: View {
                 }
             } else if let readiness, !readiness.notificationsUndecided, !stops.isEmpty {
                 Section {
-                    WatchStatusRow(
-                        status: WatchStatus(
-                            enabledStops: stops.count(where: \.isEnabled), maxStops: StopMonitor.maxRegions,
-                            readiness: readiness),
-                        onFix: { fix in if let url = fix.url { openURL(url) } })
+                    // Read again every minute: the usual times of a stop begin and end.
+                    TimelineView(.everyMinute) { context in
+                        WatchStatusRow(
+                            status: WatchStatus(
+                                stops: stops, maxStops: StopMonitor.maxRegions, readiness: readiness, at: context.date),
+                            onFix: { fix in if let url = fix.url { openURL(url) } })
+                    }
                 }
             }
 
@@ -198,7 +205,7 @@ struct StopListView: View {
 
     private func stopAdded() {
         resync()
-        if !hasOfferedDemo, stopCountBeforeAdding == 0, !stops.isEmpty {
+        if !hasOfferedDemo, stopCountBeforeAdding == 0, !stops.isEmpty, ride == nil {
             hasOfferedDemo = true
             isOfferingDemo = true
         }

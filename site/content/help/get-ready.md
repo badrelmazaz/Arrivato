@@ -4,7 +4,7 @@ description: The location and notification settings Arrivato needs so that an al
 weight: 2
 ---
 
-Arrivato needs two things from your iPhone: to know when you are near a stop, and to be allowed to tell you.
+Arrivato needs two things from your iPhone: to be woken when you are near a stop, and to be allowed to tell you.
 
 ## Location: Always, and precise
 
@@ -16,6 +16,10 @@ Once you have saved a stop, a card at the top of the list asks for what is missi
 Your location never leaves your phone. See the [privacy policy]({{< relref "/privacy" >}}).
 
 To change this later, open the Settings app, find **Arrivato**, and tap **Location**.
+
+## Background App Refresh: on
+
+With **Background App Refresh** off, iOS might not wake Arrivato at your stop while the app is closed. To change it, open the Settings app, find **Arrivato**, and switch on **Background App Refresh**. Low Power Mode switches it off for a while.
 
 ## Notifications: sound, Lock Screen and Time Sensitive
 
@@ -29,7 +33,7 @@ To change this later, open the Settings app, tap **Notifications**, then **Arriv
 
 ## Let Arrivato check for you
 
-The top of the stop list says **You can doze off** when your stops are watched and nothing Arrivato can check is in the way of an alert. Otherwise it names the first thing to fix.
+The top of the stop list says **You can doze off** when at least one stop can alert at this time and nothing Arrivato can check is in the way. Otherwise it says why not: a setting to fix, every stop switched off, or a time outside the usual times of your stops.
 
 For the whole list, open **Try the alert** and look at **Is this phone ready?**. It lists each setting above and says which ones are worth fixing before your ride, with a button that takes you to the right place in Settings.
 

@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import UIKit
 import UserNotifications
 
 /// What has to be switched on for the alert to reach the user, as plain
@@ -17,6 +18,7 @@ struct AlertReadiness: Equatable {
     var showsBanners = false
     var locationAlways = false
     var locationPrecise = false
+    var backgroundRefreshOn = false
     /// False where geofences are unsupported, e.g. in the iOS Simulator.
     var canWatchStops = false
 
@@ -80,6 +82,12 @@ struct AlertReadiness: Equatable {
                     id: "locationPrecise", isOK: false, title: "Precise Location is off",
                     detail: "The alert could come too early or too late.", fix: .appSettings))
         rows.append(
+            backgroundRefreshOn
+                ? Row(id: "backgroundRefresh", isOK: true, title: "Background App Refresh is on")
+                : Row(
+                    id: "backgroundRefresh", isOK: false, title: "Background App Refresh is off",
+                    detail: "iOS might not wake Arrivato at your stop.", fix: .appSettings))
+        rows.append(
             canWatchStops
                 ? Row(id: "watching", isOK: true, title: "This device can watch stops")
                 : Row(
@@ -105,6 +113,8 @@ extension AlertReadiness {
             showsBanners: settings.alertSetting == .enabled,
             locationAlways: monitor.authorization == .authorizedAlways,
             locationPrecise: monitor.isLocationPrecise,
+            // "Restricted" cannot be changed by the user, so Apple asks not to warn about it.
+            backgroundRefreshOn: UIApplication.shared.backgroundRefreshStatus != .denied,
             canWatchStops: StopMonitor.canWatchStops)
     }
 }

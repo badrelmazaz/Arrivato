@@ -28,6 +28,19 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     private var watcher: (any RegionWatcher)?
     private var session: AnyObject?  // CLServiceSession on iOS 18+
     @ObservationIgnored private var permissions = PermissionFlow()
+    /// The circles handed to the watcher since the app started.
+    @ObservationIgnored private var registered: [String: Circle] = [:]
+    @ObservationIgnored private var syncing: Task<Void, Never>?
+    /// Search is waiting for the first position after the permission.
+    @ObservationIgnored private var wantsLocationForSearch = false
+    /// The position found for search. Kept in memory only.
+    private var foundLocation: CLLocation?
+
+    private struct Circle: Equatable {
+        let latitude: Double
+        let longitude: Double
+        let radius: Double
+    }
 
     /// - Parameter makeWatcher: creates the geofence watcher on `start`.
     ///   Core Location by default; tests pass a stand-in.
@@ -67,6 +80,7 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     /// search can list the stops nearby first. The rest is asked for later,
     /// by the card on the stop list.
     func requestLocationForSearch() {
+        wantsLocationForSearch = true
         manager.requestWhenInUseAuthorization()
     }
 
@@ -100,14 +114,23 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     var isLocationPrecise: Bool { manager.accuracyAuthorization == .fullAccuracy }
 
     /// Where the phone last was, if iOS already knows. Used to rank search results.
-    var lastKnownLocation: CLLocation? { manager.location }
+    var lastKnownLocation: CLLocation? {
+        // Read first, so that a screen follows when a position is found.
+        let found = foundLocation
+        return manager.location ?? found
+    }
 
     /// Re-reads the permission, e.g. after the user changed it in Settings.
     /// When the first location prompt was just answered with a yes, this is
     /// also where the notification prompt follows.
     func refreshAuthorization() {
-        authorization = manager.authorizationStatus
+        if authorization != manager.authorizationStatus {
+            authorization = manager.authorizationStatus
+            // Circles added under another permission are added again by the next sync.
+            registered = [:]
+        }
         updateSession()
+        findLocationForSearch()
         let next = permissions.locationChanged(to: authorization)
         Task {
             await ask(next)
@@ -120,6 +143,22 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
         Task { @MainActor in refreshAuthorization() }
     }
 
+    /// Asks for one position once search is allowed to have it. Right after
+    /// the permission is given iOS often has none yet.
+    private func findLocationForSearch() {
+        guard wantsLocationForSearch, [.authorizedWhenInUse, .authorizedAlways].contains(authorization) else { return }
+        wantsLocationForSearch = false
+        manager.requestLocation()
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let latest = locations.last else { return }
+        Task { @MainActor in foundLocation = latest }
+    }
+
+    /// Search works without a position: its results are just not ranked.
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {}
+
     /// Holds a service session only once "Always" is granted. Creating one
     /// earlier makes iOS show the location prompt on its own, e.g. at launch.
     private func updateSession() {
@@ -131,20 +170,46 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    /// Makes the registered geofences match the saved, enabled stops.
+    /// Makes the registered geofences match the saved, enabled stops, and ends
+    /// the ride to a stop that was switched off or deleted.
     func sync() async {
+        // One at a time: two switches flipped quickly must not leave a stop
+        // that is switched on without its circle.
+        let previous = syncing
+        let current = Task {
+            await previous?.value
+            await matchCircles()
+        }
+        syncing = current
+        await current.value
+    }
+
+    private func matchCircles() async {
+        let descriptor = FetchDescriptor<Stop>(sortBy: [SortDescriptor(\.name)])
+        // Without an answer everything stays as it is: better an alert too many.
+        guard let stops = try? container.mainContext.fetch(descriptor) else { return }
+        let enabled = stops.filter(\.isEnabled)
+        if let ride = rides.ride, !ride.isTest, !enabled.contains(where: { $0.id == ride.stopID }) {
+            rides.acknowledge()
+        }
+
         guard let watcher else { return }
-        let context = container.mainContext
-        let stops = (try? context.fetch(FetchDescriptor<Stop>(sortBy: [SortDescriptor(\.name)]))) ?? []
-        let wanted = stops.filter(\.isEnabled).prefix(Self.maxRegions)
+        let wanted = enabled.prefix(Self.maxRegions)
         let wantedIDs = Set(wanted.map { $0.id.uuidString })
 
         for id in await watcher.identifiers where !wantedIDs.contains(id) {
+            registered[id] = nil
             await watcher.remove(id)
         }
         for stop in wanted {
+            let id = stop.id.uuidString
+            let circle = Circle(latitude: stop.latitude, longitude: stop.longitude, radius: stop.radius)
+            // Only what is new or changed. Adding a circle again makes iOS
+            // report an arrival when the phone is already inside it.
+            guard registered[id] != circle else { continue }
+            registered[id] = circle
             // Adding with an existing identifier replaces its circle.
-            await watcher.add(center: stop.coordinate, radius: stop.radius, identifier: stop.id.uuidString)
+            await watcher.add(center: stop.coordinate, radius: stop.radius, identifier: id)
         }
     }
 
