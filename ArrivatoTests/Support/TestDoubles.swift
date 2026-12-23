@@ -167,7 +167,7 @@ struct RideWorld {
         notifications = FakeNotifications(clock: clock)
         rides = RideTracker(
             notifier: Notifier(center: notifications), location: location,
-            now: { clock.now }, tickEvery: nil, events: events)
+            now: { clock.now }, tickEvery: nil, sweepAfter: .zero, events: events)
     }
 
     /// Moves time on, lets due notifications arrive, and re-checks the ride.

@@ -48,6 +48,7 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
     private let location: any LocationFeed
     private let currentTime: () -> Date
     private let tickEvery: Duration?
+    private let sweepAfter: Duration
     @ObservationIgnored private var decider: ArrivalDecider?
     @ObservationIgnored private var target: CLLocation?
     @ObservationIgnored private var previousFix: CLLocation?
@@ -56,6 +57,8 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
     @ObservationIgnored private var clock: Task<Void, Never>?
     /// The latest clean-up of delivered notifications. Tests wait for it.
     @ObservationIgnored private(set) var tidying: Task<Void, Never>?
+    /// The last look for a late alert after "Got it".
+    @ObservationIgnored private(set) var sweeping: Task<Void, Never>?
     @ObservationIgnored private var activationObserver: (any NSObjectProtocol)?
     @ObservationIgnored private let events: NotificationCenter
 
@@ -70,17 +73,20 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
     ///   - now: the current time. Tests pass their own to move time by hand.
     ///   - tickEvery: how often a ride is re-checked. Nil leaves that to the
     ///     caller, as tests do by calling `tick` themselves.
+    ///   - sweepAfter: how long after "Got it" to look for a late alert.
     ///   - events: where "the app came to the front" is announced. Tests
     ///     pass their own, so one test's tracker does not hear another's.
     init(
         notifier: Notifier? = nil, location: (any LocationFeed)? = nil,
         now: @escaping () -> Date = { .now }, tickEvery: Duration? = .seconds(1),
+        sweepAfter: Duration = .seconds(3),
         events: NotificationCenter = .default
     ) {
         self.notifier = notifier ?? .system
         self.location = location ?? SystemLocationFeed()
         self.currentTime = now
         self.tickEvery = tickEvery
+        self.sweepAfter = sweepAfter
         self.events = events
         super.init()
         self.location.onFix = { [weak self] fix in self?.received(fix) }
@@ -149,8 +155,10 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
         finish()
         // An alert the system was still delivering can show up a moment
         // later. Sweep once more so nothing is left behind.
-        Task {
-            try? await Task.sleep(for: .seconds(3))
+        sweeping = Task {
+            try? await Task.sleep(for: sweepAfter)
+            // The stop may have a new ride by now, whose heads-up must stay.
+            guard self.ride?.stopID != stopID else { return }
             notifier.removeDelivered(stopID: stopID)
         }
     }
