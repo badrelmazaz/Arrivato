@@ -63,6 +63,13 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
         await refreshNotifications()
     }
 
+    /// Asks for the location while the app is open and nothing else, so that
+    /// search can list the stops nearby first. The rest is asked for later,
+    /// by the card on the stop list.
+    func requestLocationForSearch() {
+        manager.requestWhenInUseAuthorization()
+    }
+
     private func refreshNotifications() async {
         notificationsUndecided = await Notifier.isAuthorizationUndecided()
     }
@@ -81,7 +88,13 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
 
     /// False where geofences are unsupported, e.g. in the iOS Simulator. Stops
     /// can be saved there, but arriving at one is never noticed.
-    static var canWatchStops: Bool { CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) }
+    static var canWatchStops: Bool {
+        #if DEBUG
+            // Screenshots show the app as it is on an iPhone.
+            if UITestMode.hasSamples { return true }
+        #endif
+        return CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self)
+    }
 
     /// False when the user has limited the app to an approximate location.
     var isLocationPrecise: Bool { manager.accuracyAuthorization == .fullAccuracy }

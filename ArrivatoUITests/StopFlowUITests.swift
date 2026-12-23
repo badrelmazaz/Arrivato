@@ -24,6 +24,11 @@ final class StopFlowUITests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: 20), "\(what) did not appear", file: file, line: line)
     }
 
+    /// The headline of the welcome screen, shown while there are no stops.
+    private var welcome: XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Doze off.")).firstMatch
+    }
+
     /// "Add stop" may be offered in more than one place; any of them will do.
     private var addStopButton: XCUIElement { app.buttons["Add stop"].firstMatch }
 
@@ -62,17 +67,17 @@ final class StopFlowUITests: XCTestCase {
     }
 
     func testStartsEmptyAndOffersTheNextSteps() {
-        assertAppears(app.staticTexts["No stops yet"], "The empty state")
+        assertAppears(welcome, "The welcome screen")
         XCTAssertTrue(addStopButton.exists)
         XCTAssertTrue(app.buttons["Try the alert"].exists)
     }
 
     func testAddingAStopFromSearchShowsItInTheList() {
-        assertAppears(app.staticTexts["No stops yet"], "The empty state")
+        assertAppears(welcome, "The welcome screen")
         addCentralStation()
 
         assertAppears(app.staticTexts["Test Central Station"], "The saved stop")
-        XCTAssertFalse(app.staticTexts["No stops yet"].exists)
+        XCTAssertFalse(welcome.exists)
     }
 
     func testSearchWithNoMatchSaysSoAndStillOffersTheMap() {
@@ -101,7 +106,7 @@ final class StopFlowUITests: XCTestCase {
         assertAppears(app.staticTexts["Test Central Station North"], "The renamed stop")
     }
 
-    func testDeletingAStopBringsBackTheEmptyState() {
+    func testDeletingAStopBringsBackTheWelcome() {
         addCentralStation()
         let row = app.staticTexts["Test Central Station"]
         assertAppears(row, "The saved stop")
@@ -111,7 +116,21 @@ final class StopFlowUITests: XCTestCase {
         assertAppears(delete, "The delete button")
         delete.tap()
 
-        assertAppears(app.staticTexts["No stops yet"], "The empty state")
+        assertAppears(welcome, "The welcome screen")
+    }
+
+    func testSwitchingAStopOffInTheList() {
+        addCentralStation()
+        let alert = app.switches["Alert for Test Central Station"]
+        assertAppears(alert, "The switch of the saved stop")
+        XCTAssertEqual(alert.value as? String, "1")
+
+        // The middle of the element is not always the middle of the control.
+        alert.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+
+        let isOff = expectation(for: NSPredicate(format: "value == %@", "0"), evaluatedWith: alert)
+        wait(for: [isOff], timeout: 10)
+        XCTAssertFalse(app.buttons["Save"].exists, "The switch opened the stop")
     }
 
     func testTryTheAlertExplainsTheTestBeforeStartingIt() {
@@ -122,6 +141,6 @@ final class StopFlowUITests: XCTestCase {
         assertAppears(checklist, "The readiness checklist")
 
         app.buttons["Close"].tap()
-        assertAppears(app.staticTexts["No stops yet"], "The stop list")
+        assertAppears(welcome, "The welcome screen")
     }
 }

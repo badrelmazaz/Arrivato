@@ -27,88 +27,78 @@ struct StopEditorView: View {
     @State private var weekdays: Set<Int> = [2, 3, 4, 5, 6]
     @State private var start = Self.date(minutes: 7 * 60)
     @State private var end = Self.date(minutes: 9 * 60)
-    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var visibleRegion: MKCoordinateRegion?
     @State private var isSearchingAgain = false
     @State private var isTryingAlert = false
     @State private var didLoad = false
     @FocusState private var isNameFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Gives way to the keyboard while the name is typed, and to very large text.
+    private var mapHeight: CGFloat {
+        if isNameFocused { 180 } else if dynamicTypeSize.isAccessibilitySize { 240 } else { 320 }
+    }
 
     var body: some View {
-        Form {
-            Section("Stop") {
-                // Wraps instead of cutting off a long name at large text sizes.
-                TextField("Name", text: $name, axis: .vertical)
-                    // A wrapping field with text in it no longer says what it is for.
-                    .accessibilityLabel("Name")
-                    .focused($isNameFocused)
-                    .submitLabel(.done)
-                    .onChange(of: name, endNameOnReturn)
-                MapReader { proxy in
-                    Map(position: $camera) {
-                        UserAnnotation()
-                        if let coordinate {
-                            Marker(name.isEmpty ? "Stop" : name, systemImage: kind.symbolName, coordinate: coordinate)
-                                .tint(kind.tint)
-                            MapCircle(center: coordinate, radius: radius)
-                                .foregroundStyle(kind.tint.opacity(0.2))
+        // The map stays in view while the details under it are changed.
+        VStack(spacing: 0) {
+            ZStack {
+                // Only once the stop is loaded, so that the map opens on it.
+                if didLoad {
+                    StopMap(coordinate: $coordinate, visibleRegion: $visibleRegion, kind: kind, radius: radius)
+                } else {
+                    Color(.systemGroupedBackground)
+                }
+            }
+            .containerRelativeFrame(.vertical) { screen, _ in min(mapHeight, screen * 0.42) }
+            Form {
+                Section {
+                    // Wraps instead of cutting off a long name at large text sizes.
+                    TextField("Name", text: $name, axis: .vertical)
+                        .font(.title3.bold())
+                        // A wrapping field with text in it no longer says what it is for.
+                        .accessibilityLabel("Name")
+                        .focused($isNameFocused)
+                        .submitLabel(.done)
+                        .onChange(of: name, endNameOnReturn)
+                    KindPicker(selection: Binding(get: { kind }, set: choose))
+                    if stop != nil {
+                        Button("Search for a different place", systemImage: "magnifyingglass") {
+                            isSearchingAgain = true
                         }
                     }
-                    .onMapCameraChange { visibleRegion = $0.region }
-                    .onTapGesture { point in
-                        guard let tapped = proxy.convert(point, from: .local) else { return }
-                        let isFirstPin = coordinate == nil
-                        coordinate = tapped
-                        // Do not leave the first pin on a view of a whole city or country.
-                        if isFirstPin, (visibleRegion?.span.latitudeDelta ?? 0) > 0.05 { showStop() }
+                }
+
+                Section {
+                    DistanceControl(radius: $radius, kind: kind)
+                    Toggle("Enabled", isOn: $isEnabled)
+                } header: {
+                    Text("Alert me")
+                } footer: {
+                    Text(
+                        "Use a larger distance for fast trains, and for metro lines where the signal is weak underground.")
+                }
+
+                Section("When") {
+                    Toggle("Only at my usual times", isOn: $usesSchedule.animation())
+                    if usesSchedule {
+                        WeekdayPicker(selection: $weekdays)
+                        DatePicker("From", selection: $start, displayedComponents: .hourAndMinute)
+                        DatePicker("Until", selection: $end, displayedComponents: .hourAndMinute)
                     }
                 }
-                .frame(height: 260)
-                .listRowInsets(EdgeInsets())
-                .accessibilityLabel("Map of the stop")
-                Text(coordinate == nil ? "Tap the map to place the stop." : "Tap the map to move the pin.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                if stop != nil {
-                    Button("Search for a different place", systemImage: "magnifyingglass") {
-                        isSearchingAgain = true
-                    }
+
+                Section {
+                    Button("Test alert", systemImage: "bell.badge") { isTryingAlert = true }
+                } footer: {
+                    Text("See and hear this stop's alert without travelling.")
                 }
-            }
-
-            Section("Type") {
-                KindPicker(selection: $kind)
-            }
-
-            Section {
-                VStack(alignment: .leading) {
-                    Text("Alert \(DistanceFormat.text(radius)) before the stop")
-                    Slider(value: $radius, in: 150...5000, step: 50) {
-                        Text("Alert distance")
-                    } onEditingChanged: { isEditing in
-                        if !isEditing { showStop() }
-                    }
-                    .accessibilityValue(DistanceFormat.text(radius))
-                }
-                Toggle("Enabled", isOn: $isEnabled)
-            } footer: {
-                Text("Use a larger distance for fast trains, and for metro lines where the signal is weak underground.")
-            }
-
-            Section("When") {
-                Toggle("Only at my usual times", isOn: $usesSchedule)
-                if usesSchedule {
-                    WeekdayPicker(selection: $weekdays)
-                    DatePicker("From", selection: $start, displayedComponents: .hourAndMinute)
-                    DatePicker("Until", selection: $end, displayedComponents: .hourAndMinute)
-                }
-            }
-
-            Section {
-                Button("Test alert", systemImage: "bell.badge") { isTryingAlert = true }
-            } footer: {
-                Text("See and hear this stop's alert without travelling.")
             }
         }
+        .animation(.smooth(duration: 0.3), value: isNameFocused)
+        .ignoresSafeArea(edges: .top)
+        // The map runs up behind the buttons, without a bar or a title on it.
+        .clearTopEdge()
         .navigationTitle(stop == nil ? "New stop" : "Edit stop")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -121,11 +111,6 @@ struct StopEditorView: View {
             }
         }
         .onAppear(perform: load)
-        .onChange(of: kind) { old, new in
-            // Follow the new kind's usual distance, unless the user chose their own.
-            if radius == old.defaultRadius { radius = new.defaultRadius }
-            showStop()
-        }
         .sheet(isPresented: $isTryingAlert) {
             AlertDemoView(stopName: name, kind: kind)
         }
@@ -146,7 +131,9 @@ struct StopEditorView: View {
                     }
                 }
             }
+            .alertsOnTop()
         }
+        .alertsOnTop(isCovered: isTryingAlert || isSearchingAgain)
     }
 
     /// A name is one line: Return ends editing instead of adding a line.
@@ -154,6 +141,13 @@ struct StopEditorView: View {
         guard name.contains(where: \.isNewline) else { return }
         name.removeAll(where: \.isNewline)
         isNameFocused = false
+    }
+
+    /// Follows the new kind's usual distance, unless the user chose their own.
+    /// Not done when a saved stop is loaded: its distance is the one saved.
+    private func choose(_ new: TransportKind) {
+        if radius == kind.defaultRadius { radius = new.defaultRadius }
+        kind = new
     }
 
     private func load() {
@@ -172,22 +166,13 @@ struct StopEditorView: View {
         weekdays = Set(stop.weekdays)
         start = Self.date(minutes: stop.startMinute)
         end = Self.date(minutes: stop.endMinute)
-        showStop()
     }
 
     /// Takes the name, position and (when known) kind of a found place.
     private func use(_ place: StopCandidate) {
         if !place.name.isEmpty { name = place.name }
         coordinate = place.coordinate
-        if let found = place.kind { kind = found }
-        showStop()
-    }
-
-    /// Centres the map on the stop, zoomed so the whole alert circle is visible.
-    private func showStop() {
-        guard let coordinate else { return }
-        let span = max(radius * 3, 600)
-        camera = .region(MKCoordinateRegion(center: coordinate, latitudinalMeters: span, longitudinalMeters: span))
+        if let found = place.kind { choose(found) }
     }
 
     private func save() {
@@ -213,5 +198,18 @@ struct StopEditorView: View {
     private static func minutes(of date: Date) -> Int {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
         return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+}
+
+extension View {
+    /// No bar behind the navigation buttons, and no blur from iOS 26.
+    @ViewBuilder
+    fileprivate func clearTopEdge() -> some View {
+        if #available(iOS 26, *) {
+            scrollEdgeEffectHidden(true, for: .top)
+                .toolbar(removing: .title)
+        } else {
+            toolbarBackground(.hidden, for: .navigationBar)
+        }
     }
 }

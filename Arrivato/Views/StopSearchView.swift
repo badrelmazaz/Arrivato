@@ -11,6 +11,8 @@ import SwiftUI
 struct StopSearchView: View {
     /// Places near this region are listed first.
     var nearby: MKCoordinateRegion?
+    /// Asks for the location, when that was not done yet. Shows a row offering it.
+    var onAllowLocation: (() -> Void)?
     var onPick: (StopCandidate) -> Void
     /// Shows a "Choose on the map" row when set.
     var onChooseOnMap: (() -> Void)?
@@ -76,6 +78,7 @@ struct StopSearchView: View {
             }
         }
         .onChange(of: query) { _, text in search.update(query: text) }
+        .onChange(of: nearby?.center.latitude) { search.prefer(nearby) }
         .onAppear {
             search.prefer(nearby)
             isFieldFocused = true
@@ -88,6 +91,13 @@ struct StopSearchView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .listRowBackground(Color.clear)
+            if let onAllowLocation {
+                Section {
+                    Button("Show stops near me first", systemImage: "location.fill", action: onAllowLocation)
+                } footer: {
+                    Text("When you search, Apple Maps gets the words you type and the rough area you are in.")
+                }
+            }
         } else if search.failed {
             ContentUnavailableView {
                 Label("Search isn't available", systemImage: "wifi.slash")
@@ -187,8 +197,7 @@ private struct PlaceRow: View {
                     }
                 }
             } icon: {
-                Image(systemName: (kind ?? .other).symbolName)
-                    .foregroundStyle((kind ?? .other).tint)
+                KindBadge(kind: kind ?? .other)
             }
         }
     }

@@ -5,6 +5,7 @@
 #if DEBUG
     import CoreLocation
     import Foundation
+    import SwiftData
 
     /// Switched on by the UI tests with a launch argument, so they start from
     /// an empty app and never need the network. Debug builds only: none of
@@ -12,6 +13,24 @@
     enum UITestMode {
         static let argument = "-uiTesting"
         static let isOn = ProcessInfo.processInfo.arguments.contains(argument)
+
+        /// Starts with a few made-up stops, for screenshots, and lets the
+        /// simulator pass for a phone that can watch them.
+        static let hasSamples = isOn && ProcessInfo.processInfo.arguments.contains("-sampleStops")
+
+        @MainActor static func addSamples(to container: ModelContainer) {
+            let samples: [(String, TransportKind, Double, Double)] = [
+                ("Central Station", .train, 52.2288, 21.0032),
+                ("City Hall", .metro, 52.2351, 21.0085),
+                ("Harbour", .tram, 52.2442, 21.0301),
+                ("Market Square", .bus, 52.2497, 21.0122),
+                ("University", .metro, 52.2402, 21.0170)
+            ]
+            for (name, kind, latitude, longitude) in samples {
+                let coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+                container.mainContext.insert(Stop(name: name, coordinate: coordinate, radius: kind.defaultRadius, kind: kind))
+            }
+        }
 
         /// What search finds in this mode, instead of asking Apple Maps.
         static let places = [

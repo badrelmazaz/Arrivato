@@ -33,7 +33,9 @@ struct ArrivatoApp: App {
         #if DEBUG
             // UI tests start empty and leave the saved stops alone.
             if UITestMode.isOn {
-                return try! ModelContainer(for: Stop.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+                let container = try! ModelContainer(for: Stop.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+                if UITestMode.hasSamples { UITestMode.addSamples(to: container) }
+                return container
             }
         #endif
         return try! ModelContainer(for: Stop.self)

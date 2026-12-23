@@ -37,6 +37,8 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
         var phase: Phase
         /// Metres left to the stop, when known.
         var distance: Double?
+        /// Metres from the stop where the ride began: the stop's alert distance.
+        var startDistance: Double?
     }
 
     /// The ride in progress, if any.
@@ -108,7 +110,9 @@ final class RideTracker: NSObject, UNUserNotificationCenterDelegate {
         let guess = ArrivalDecider.firstGuess(radius: stop.radius, typicalSpeed: stop.kind.typicalSpeed)
         decider = ArrivalDecider(radius: stop.radius, startedAt: now, firstGuess: guess)
         target = CLLocation(latitude: stop.latitude, longitude: stop.longitude)
-        ride = Ride(stopID: stop.id, name: stop.name, kind: stop.kind, isTest: false, phase: .comingUp)
+        ride = Ride(
+            stopID: stop.id, name: stop.name, kind: stop.kind, isTest: false, phase: .comingUp,
+            startDistance: stop.radius)
 
         notifier.postHeadsUp(stopID: stop.id, name: stop.name, distance: DistanceFormat.text(stop.radius))
         scheduleSafetyNet(now: now)

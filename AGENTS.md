@@ -29,9 +29,9 @@ A SwiftUI iOS app that reminds you to get off at your stop. No account, no serve
 
 ## Layout
 
-- `Arrivato/Models/`: `Stop` (SwiftData), `TransportKind`, and pure logic with no system dependencies: `ArrivalDecider` (when to alert), `AlertDemo` (demo timing), `AlertReadiness` (settings checklist), `PermissionFlow` (which permission to ask for next), `PermissionCard` (which permission the card on the stop list asks for).
+- `Arrivato/Models/`: `Stop` (SwiftData), `TransportKind`, and pure logic with no system dependencies: `ArrivalDecider` (when to alert), `AlertDemo` (demo timing), `AlertReadiness` (settings checklist), `PermissionFlow` (which permission to ask for next), `PermissionCard` (which permission the card on the stop list asks for), `WatchStatus` (whether the list may say "You can doze off"), `RideProgress` (how far along the track the stop is), `AlertDistance` (the scale of the distance slider).
 - `Arrivato/Services/`: `StopMonitor` (geofences), `RideTracker` (one active ride: location, alerts), `Notifier` (local notifications), `StopSearch` (MapKit search). The first three reach the system through `RegionWatcher`, `LocationFeed` and `NotificationClient`, so tests can stand in for it.
-- `Arrivato/Views/`: SwiftUI screens.
+- `Arrivato/Views/`: SwiftUI screens. `TrackMark` draws the logo as the ride: its geometry is the one in `assets/README.md`, and the dot is the stop coming closer. The full-screen colour fields and their buttons are in `SceneStyle`.
 - `ArrivatoTests/`: unit and integration tests. Services are tested through stand-ins for notifications, location, geofences and the clock (`Support/TestDoubles.swift`). New tests use Swift Testing.
 - `ArrivatoUITests/`: a few UI tests that drive the app in the simulator. `Arrivato/UITestMode.swift` gives them an empty store and a fixed search answer.
 - `site/`: the website for people who use the app, built by Hugo. There is no theme: the layouts are in `site/layouts/` and the one stylesheet is `site/assets/css/site.css`, with no script. Pages are Markdown under `site/content/`; the words of the home page are in `site/content/_index.md`. The privacy page and the "What's new" page show `PRIVACY.md` and `CHANGELOG.md` from the top of the repository; edit those, not copies.

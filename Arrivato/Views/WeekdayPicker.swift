@@ -42,6 +42,7 @@ struct WeekdayPicker: View {
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
             }
+            .animation(.snappy(duration: 0.2), value: selection)
             .sensoryFeedback(.selection, trigger: selection)
         }
     }
