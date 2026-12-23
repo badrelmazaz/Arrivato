@@ -1,0 +1,7 @@
+// Copy this file to Local.xcconfig and fill it in. Local.xcconfig is ignored
+// by git, so your team ID stays on your Mac.
+//
+// The team ID is the ten-character code under Membership details on
+// https://developer.apple.com/account
+
+DEVELOPMENT_TEAM = ABCDE12345
