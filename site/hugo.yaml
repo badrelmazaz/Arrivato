@@ -1,0 +1,65 @@
+# The website for people who use Arrivato: https://badrelmazaz.github.io/Arrivato/
+# Built by Hugo from the layouts and the stylesheet in this folder; there is
+# no theme. `mise run site:serve` shows it locally.
+
+baseURL: https://badrelmazaz.github.io/Arrivato/
+title: Arrivato
+locale: en
+defaultContentLanguage: en
+enableRobotsTXT: true
+# No tag pages and no feeds: the site has neither tags nor a blog.
+disableKinds: [taxonomy, term, rss]
+
+module:
+  hugoVersion:
+    min: 0.171.0
+  mounts:
+    - source: content
+      target: content
+    - source: assets
+      target: assets
+    - source: layouts
+      target: layouts
+    # The privacy policy and the changelog have one source each, at the top
+    # of the repository. The pages under content/ show them.
+    - source: ../PRIVACY.md
+      target: assets/repository/PRIVACY.md
+    - source: ../CHANGELOG.md
+      target: assets/repository/CHANGELOG.md
+    # The mark, the card shown when a link to the site is shared, and the
+    # pictures of the app are kept once, in assets/ at the top of the
+    # repository.
+    - source: ../assets/logo.svg
+      target: static/logo.svg
+    - source: ../assets/social-preview.png
+      target: static/social-preview.png
+    - source: ../assets/screenshots
+      target: assets/repository/screenshots
+
+# A link to a page that does not exist stops the build.
+refLinksErrorLevel: ERROR
+
+menu:
+  main:
+    - identifier: help
+      name: Help
+      pageRef: /help
+      weight: 1
+    - identifier: whats-new
+      name: What's new
+      pageRef: /whats-new
+      weight: 2
+    - identifier: privacy
+      name: Privacy
+      pageRef: /privacy
+      weight: 3
+    - identifier: support
+      name: Support
+      pageRef: /support
+      weight: 4
+
+params:
+  description: Arrivato is a free, open-source iPhone app that warns you before your tram, metro, train or bus stop. No account, no tracking, no ads.
+  repository: https://github.com/badrelmazaz/Arrivato
+  # "Edit this page" links lead here.
+  editBase: https://github.com/badrelmazaz/Arrivato/edit/main/site/content

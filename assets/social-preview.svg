@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title">
+  <title id="title">Arrivato</title>
+  <defs>
+    <linearGradient id="teal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#118089"/>
+      <stop offset="1" stop-color="#056670"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#teal)"/>
+  <g transform="translate(640 320) scale(0.62) translate(-512 -522)">
+    <path fill="none" stroke="#FFFFFF" stroke-width="104" stroke-linecap="round" stroke-linejoin="round" d="M 288 772 L 512 272 L 736 772"/>
+    <circle cx="512" cy="664" r="62" fill="#FFC83D"/>
+  </g>
+</svg>

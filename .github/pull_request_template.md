@@ -8,7 +8,7 @@
 
 ## How it was checked
 
-- [ ] Unit tests pass (`xcodebuild test`, see CONTRIBUTING.md)
+- [ ] Tests pass (`mise run test`, see CONTRIBUTING.md)
 - [ ] Tried in the iOS Simulator or on an iPhone
 - [ ] Screenshots attached for visible changes (light, dark, and a large text size)
 

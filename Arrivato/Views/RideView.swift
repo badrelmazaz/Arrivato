@@ -20,7 +20,7 @@ struct RideCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Label(headline, systemImage: ride.kind.symbolName)
                     .font(.headline)
-                    .foregroundStyle(isAlerting ? Color.red : Color.accentColor)
+                    .foregroundStyle(isAlerting ? Color(.urgent) : Color.accentColor)
                 Text(ride.name)
                     .font(.title2.bold())
                 Text(detail)
@@ -35,7 +35,7 @@ struct RideCard: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .tint(isAlerting ? .red : .accentColor)
+            .tint(isAlerting ? Color(.urgent) : .accentColor)
 
             if isAlerting {
                 Button("Snooze 1 min", action: onSnooze)

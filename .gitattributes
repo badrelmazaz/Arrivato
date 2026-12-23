@@ -9,3 +9,7 @@
 
 *.png binary
 *.caf binary
+
+# The website's font files: kept byte for byte, so the checksums in
+# site/assets/fonts/README.md stay true.
+*.woff2 binary

@@ -1,0 +1,17 @@
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="terminus">
+      <img src="{{ "logo.svg" | relURL }}" width="40" height="40" alt="">
+      <span>Arrivato is Italian for “arrived”.</span>
+    </p>
+    <nav aria-label="Footer">
+      <ul>
+        {{- range site.Menus.main }}
+        <li><a href="{{ .URL }}">{{ .Name }}</a></li>
+        {{- end }}
+        <li><a href="{{ site.Params.repository }}">GitHub</a></li>
+      </ul>
+    </nav>
+    <p class="small">Free and open source, under the <a href="{{ site.Params.repository }}/blob/main/LICENSE">Mozilla Public License 2.0</a>. This site sets no cookies and loads nothing from other servers.</p>
+  </div>
+</footer>

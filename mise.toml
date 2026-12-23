@@ -12,11 +12,23 @@ min_version = "2026.12.0"
 [tools]
 actionlint = "1.7.12"
 betterleaks = "1.10.1"
+# Checks and formats the website's stylesheet.
+biome = "2.6.10"
 # Writes CHANGELOG.md and works out the next version from the commits on main.
 git-cliff = "2.14.2"
+# Builds the website in site/. The standard build: the site has no Sass, which is what the extended build is for.
+hugo = "0.171.2"
 lefthook = "2.3.1"
+# Checks the links in the Markdown files.
+lychee = "0.24.2"
+# Lints and formats the Python scripts in scripts/.
+ruff = "0.17.6"
 # Checks the shell scripts, and the shell inside the workflows through actionlint.
 shellcheck = "0.11.0"
+# Type-checks the Python scripts.
+ty = "1.3.0"
+# Runs the Python scripts, with the Python version they ask for.
+uv = "0.13.13"
 zizmor = "1.33.1"
 
 [settings]
@@ -31,6 +43,8 @@ project = "Arrivato.xcodeproj"
 scheme = "Arrivato"
 derived = "DerivedData"
 swift_sources = "Arrivato ArrivatoTests ArrivatoUITests"
+# The Markdown files at the top level and everything under these folders.
+docs = "*.md docs .github"
 
 [tasks.setup]
 description = "Install the pinned tools and the git hooks"
@@ -76,16 +90,49 @@ xcodebuild test -project {{vars.project}} -scheme {{vars.scheme}} -testPlan Arri
 """
 
 [tasks.format]
-description = "Format the Swift sources in place"
-run = "xcrun swift-format format --in-place --recursive --configuration .swift-format {{vars.swift_sources}}"
+description = "Format the Swift sources and the Python scripts in place"
+run = [
+    "xcrun swift-format format --in-place --recursive --configuration .swift-format {{vars.swift_sources}}",
+    "ruff format",
+]
 
 [tasks.lint]
-description = "Check formatting, the project file, the scripts and the workflows"
-depends = ["lint:swift", "lint:project", "lint:scripts", "lint:workflows"]
+description = "Check formatting, the project file, the scripts, the workflows, the links in the docs and the website's stylesheet"
+depends = ["lint:swift", "lint:project", "lint:scripts", "lint:python", "lint:workflows", "lint:docs", "lint:site"]
+
+[tasks."lint:site"]
+description = "Check the website's stylesheet for mistakes and formatting"
+# biome.json says which files and which rules. A warning fails too.
+run = "biome ci --error-on-warnings"
+
+[tasks."format:site"]
+description = "Format the website's stylesheet in place and apply the safe fixes"
+run = "biome check --write"
+
+[tasks."lint:docs"]
+description = "Check the links between the Markdown files and to their headings"
+# Without the network, so the result depends on this repository alone.
+run = "lychee --config lychee.toml --offline {{vars.docs}}"
+
+[tasks."lint:docs:web"]
+description = "Check the links in the Markdown files, including those to other websites"
+run = "lychee --config lychee.toml {{vars.docs}}"
 
 [tasks."lint:scripts"]
 description = "Check the shell scripts"
 run = "shellcheck scripts/*.sh"
+
+[tasks."lint:python"]
+description = "Check the Python scripts: lint rules, formatting, types, and that uv can run them"
+run = [
+    "ruff check",
+    "ruff format --check",
+    "ty check",
+    # Sets up what each script's header asks for, without running the script.
+    # A Python version this uv cannot provide fails here, on any machine, and
+    # not only where the script is used.
+    'for script in scripts/*.py; do uv sync --quiet --managed-python --script "$script" || exit 1; done',
+]
 
 [tasks."lint:swift"]
 description = "Check that the Swift sources are formatted"
@@ -106,11 +153,29 @@ run = "betterleaks git . --no-banner --redact"
 
 [tasks.ci]
 description = "The CI checks that can run on this Mac"
-depends = ["lint", "secrets", "test", "test:ui"]
+depends = ["lint", "secrets", "site:check", "test", "test:ui"]
+
+[tasks."site:build"]
+description = "Build the website into site/public"
+# A page that links to one that does not exist stops the build, and so does
+# any warning.
+run = "hugo --source site --gc --minify --panicOnWarning"
+
+[tasks."site:check"]
+description = "Build the website strictly and check the built pages: links, anchors, no script, nothing from other servers"
+run = "scripts/check-site.sh"
+
+[tasks."site:serve"]
+description = "Show the website at http://localhost:1313/Arrivato/ and rebuild it as files change"
+run = "hugo server --source site"
 
 [tasks.changelog]
 description = "Show what the next release would be: its version and its notes"
 run = "scripts/release.sh --dry-run"
+
+[tasks."changelog:appstore"]
+description = "Draft the App Store \"What's New\" text from the features and fixes since the last release"
+run = "scripts/appstore-notes.sh"
 
 [tasks.release]
 description = "Open the release pull request: next version, Xcode project, CHANGELOG.md"

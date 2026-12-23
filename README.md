@@ -1,17 +1,64 @@
-# Arrivato
+<p align="center">
+  <img src="assets/logo.svg" width="112" height="112" alt="The Arrivato app icon: a white letter A on teal, with an amber dot for its crossbar">
+</p>
 
-[![CI](https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml)
+<h1 align="center">Arrivato</h1>
 
-A free, open-source iOS app that reminds you to get off at your stop. Save the
-stops where you get off the tram, train, or metro, optionally with the days and
-times you usually ride, and Arrivato sends a notification when you get close.
+<p align="center">
+  <strong>Doze off. Get off on time.</strong><br>
+  A free, open-source iOS app that warns you before your stop.
+</p>
 
-Everything stays on your phone: no account, no server, no tracking.
+<p align="center">
+  <a href="https://badrelmazaz.github.io/Arrivato/">Website and help</a> ·
+  <a href="PRIVACY.md">Privacy</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml"><img src="https://github.com/badrelmazaz/Arrivato/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/badrelmazaz/Arrivato"><img src="https://api.securityscorecards.dev/projects/github.com/badrelmazaz/Arrivato/badge" alt="OpenSSF Scorecard"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MPL%202.0-blue" alt="Licence: MPL 2.0"></a>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/stops.png" width="250" alt="The list of saved stops, each with the icon and colour of its kind of transport and its alert distance">
+  <img src="assets/screenshots/new-stop.png" width="250" alt="A new stop: its name, a map with the alert circle around the pin, the kind of transport and the alert distance">
+  <img src="assets/screenshots/get-off-now.png" width="250" alt="The Get off now alert for Central Station, with a large Got it button and Snooze 1 min">
+</p>
+
+Save the stops where you get off the tram, metro, train or bus. When you get
+close, Arrivato tells you, even if the app is closed and the phone is in your
+pocket.
+
+## What it does
+
+- **Finds your stop by name**, or lets you drop a pin on the map when search
+  does not know it.
+- **Warns you twice**: a heads-up when your stop is coming up, then "Get off
+  now", which repeats until you tap "Got it".
+- **Fits the ride**: a longer warning distance for fast trains, a shorter one
+  for trams and buses, and optionally only on the days and at the times you
+  usually travel.
+- **Lets you try it first**: "Try the alert" plays both steps with the real
+  sound and notifications, no travel needed, and checks that the phone is set
+  up so the alert can get through.
+- **Designed for everyone**: the largest text sizes, VoiceOver, dark mode, and
+  colour that is never the only signal.
+
+## Private by design
+
+No account, no server, no tracking. Your stops and your location stay on your
+phone. iOS watches for your stops, and the app follows your position only
+during a ride, from the moment you get near your stop until you get off. The
+only thing sent anywhere is a search for a stop by name, which Apple Maps
+answers. [PRIVACY.md](PRIVACY.md) has the details, and help and support are on
+the [website](https://badrelmazaz.github.io/Arrivato/).
 
 ## Status
 
-Early scaffold. It builds and runs in the iOS Simulator, but has not been
-tested on a real iPhone yet.
+An early version, not on the App Store yet. It builds and runs in the iOS
+Simulator, but has not been tested on a real iPhone yet.
 
 ## Build
 
@@ -80,14 +127,16 @@ Run the unit tests in Xcode with Product > Test, or from Terminal:
   how one is made.
 
 - `mise run setup` installs the pinned tools and the git hooks; `mise tasks`
-  lists the tasks (`build`, `test`, `test:ui`, `lint`, `format`, `secrets`,
-  `ci`).
+  lists the tasks (`build`, `test`, `test:ui`, `lint`, `lint:docs`, `format`,
+  `secrets`, `ci`).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the details and
-[SECURITY.md](SECURITY.md) for reporting security problems. Tool choices are
-explained in [docs/engineering.md](docs/engineering.md), repository settings in
-[docs/repository-settings.md](docs/repository-settings.md), and planned
-features in [docs/feature-study.md](docs/feature-study.md).
+[SECURITY.md](SECURITY.md) for reporting security problems.
+[docs/README.md](docs/README.md) lists all the documentation: why the app
+works the way it does ([docs/decisions/](docs/decisions/README.md)), tool
+choices ([docs/engineering.md](docs/engineering.md)), repository settings
+([docs/repository-settings.md](docs/repository-settings.md)) and planned
+features ([docs/feature-study.md](docs/feature-study.md)).
 
 ## License
 

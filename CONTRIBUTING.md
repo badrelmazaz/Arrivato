@@ -13,9 +13,9 @@ You need a Mac with Xcode 27.2 and [mise](https://mise.jdx.dev), which installs 
     mise run setup              # installs the pinned tools and the git hooks
     open Arrivato.xcodeproj
 
-`mise tasks` lists the common tasks: `build`, `test`, `coverage`, `test:ui`, `lint`, `format`, `secrets` and `ci`. Run one with `mise run <task>`; `mise run test --help` shows its options, such as running a single test class or choosing the simulator. What the tests cover, and what they cannot, is in [docs/testing.md](docs/testing.md).
+`mise tasks` lists the common tasks: `build`, `test`, `coverage`, `test:ui`, `lint`, `lint:docs`, `format`, `secrets` and `ci`. Run one with `mise run <task>`; `mise run test --help` shows its options, such as running a single test class or choosing the simulator. What the tests cover, and what they cannot, is in [docs/testing.md](docs/testing.md).
 
-The git hooks check what you commit and push: no secrets, formatted Swift, valid workflows, no accidental copies such as `file 2.swift`, no pushes to `main`, signed commits with a GitHub no-reply email. CI repeats these checks, so a skipped hook cannot land unchecked code. To skip the hooks once, use `LEFTHOOK=0 git commit ...`; to skip only the push rules in an emergency, `ARRIVATO_SKIP_PUSH_CHECKS=1 git push ...`.
+The git hooks check what you commit and push: no secrets, formatted Swift, Python scripts that pass ruff and ty, valid workflows, a website stylesheet without mistakes, no accidental copies such as `file 2.swift`, no pushes to `main`, signed commits with a GitHub no-reply email. CI repeats these checks, so a skipped hook cannot land unchecked code. To skip the hooks once, use `LEFTHOOK=0 git commit ...`; to skip only the push rules in an emergency, `ARRIVATO_SKIP_PUSH_CHECKS=1 git push ...`.
 
 Run the unit tests in Xcode with Product > Test, or from Terminal:
 
@@ -41,11 +41,10 @@ Development is trunk-based.
 - Every change reaches `main` through a pull request that passes CI, merged as one squashed commit.
 - Releases are tags named `vX.Y.Z`, created when a release pull request is merged. See [Releasing](#releasing).
 
-The rules for `main` and for release tags are kept in `.github/rulesets/`.
-GitHub only enforces them on public repositories (or with a paid plan). Until
-then the pre-push hook and a CI check enforce the same rules.
-[docs/repository-settings.md](docs/repository-settings.md) lists every setting
-and its state; `mise run settings:check` reports it live.
+GitHub enforces this with two rulesets, kept in `.github/rulesets/`: nobody,
+the owner included, can push to `main`, merge without the required checks, or
+move a release tag. [docs/repository-settings.md](docs/repository-settings.md)
+lists every setting and its state; `mise run settings:check` reports it live.
 
 ## Continuous integration
 
@@ -59,8 +58,10 @@ and its state; `mise run settings:check` reports it live.
 - **UI tests** (macOS) drives the app in the simulator. It runs when a screen
   or the UI tests change, and on `main`.
 - **Repository checks** (Linux) scans the full history for secrets, checks
-  that the pull request's commits are signed and carry no private email, and
-  runs actionlint and zizmor when a workflow changes.
+  that the pull request's commits are signed and carry no private email,
+  checks the links between the Markdown files, and runs actionlint and zizmor
+  when a workflow changes. When the website changes it builds it, checks its
+  stylesheet, and checks the links and anchors of the built pages.
 - **Required checks** is the single check the branch rules require. It reports
   even when the other jobs were skipped.
 
@@ -71,16 +72,11 @@ fix exists. Actions are pinned to a commit, for which GitHub raises no
 security alerts, so a fixed action arrives with the monthly check.
 
 
-### To switch on when the repository is public
+### Security checks on GitHub
 
-These are free for public repositories only and are not set up yet:
-
-- the rulesets, secret scanning with push protection, private vulnerability
-  reporting, auto-merge, fork approval and CodeQL (`mise run settings:apply`);
-- the OpenSSF Scorecard workflow, which is present but skipped while private.
-
-The full list and the checklist for going public are in
-[docs/repository-settings.md](docs/repository-settings.md).
+Besides CI, GitHub scans every push for secrets and blocks one that contains a
+known kind of secret, CodeQL analyses the workflows and scripts, and the
+OpenSSF Scorecard rates the repository's practices once a week.
 
 A release workflow (archive, sign, upload to App Store Connect) comes later.
 Until then the owner archives and uploads from their own Mac. How signing is
@@ -96,10 +92,19 @@ set up is in [docs/engineering.md](docs/engineering.md).
 - Add or update tests for logic that does not need a phone to run (see `ArrivatoTests/` and [docs/testing.md](docs/testing.md)). A change to how a ride, a notification or stop monitoring behaves comes with a test.
 - For visible changes, attach screenshots in light and dark mode and at a large text size.
 - No new dependencies without discussion first.
+- A change that makes a page of the documentation wrong updates that page. A decision that shapes the app gets a record in [docs/decisions/](docs/decisions/README.md). [docs/README.md](docs/README.md) lists the pages.
+
+## The website
+
+The website for people who use the app is in `site/`: Markdown pages under `site/content/`, built by [Hugo](https://gohugo.io) from the layouts in `site/layouts/` and one stylesheet, `site/assets/css/site.css`. There is no theme and no script. `mise run site:serve` shows it at <http://localhost:1313/Arrivato/> and rebuilds as you edit; `mise run site:build` builds it once, as CI does. Merging to `main` publishes it to GitHub Pages (`.github/workflows/site.yml`), and the last job of that workflow asks the public address for the new version and its main pages.
+
+Before you push a change to the website, `mise run site:check` builds it strictly (a warning from Hugo stops it) and checks the built pages: every link between the pages and every `#heading` leads somewhere, there is no script, and nothing is loaded from another server. `mise run lint:site` checks the stylesheet with [Biome](https://biomejs.dev), and `mise run format:site` formats it; the commit hook runs the check on a stylesheet you stage.
+
+A change to a screen, a label or the timing of an alert updates the help page that describes it. The site loads nothing from other servers; keep it that way. Its look is a transit line with stops on it and one amber stop, as in the mark; the comment at the top of the stylesheet describes it.
 
 ## Releasing
 
-`mise run changelog` shows what the next release would contain and its version. `mise run release` opens the release pull request; merging it creates the tag and the GitHub Release. The details and the reasons are in [docs/releasing.md](docs/releasing.md).
+`mise run changelog` shows what the next release would contain and its version; `mise run changelog:appstore` drafts the App Store "What's New" text from it. `mise run release` opens the release pull request; merging it creates the tag and the GitHub Release. The details and the reasons are in [docs/releasing.md](docs/releasing.md).
 
 ## Privacy rule
 
