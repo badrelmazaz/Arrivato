@@ -14,6 +14,8 @@ A stop in Arrivato is the place where you **get off**, not where you get on.
 
 Search uses Apple Maps. It knows stops by their local name, so "Warszawa Centralna" is found and "Warsaw central" is not.
 
+The first time, tap **Show stops near me first** if you want search to put the stops around you at the top. Your iPhone then asks whether Arrivato may use your location.
+
 If search cannot find your stop, tap **Choose on the map** and place it yourself.
 
 ## Choose the kind of transport
@@ -31,7 +33,7 @@ The kind of transport sets how far before the stop the alert starts:
 
 ## Change the alert distance
 
-Move the slider under "Alert 300 m before the stop" to be warned earlier or later, from 150 m to 5 km. Where feet and miles are used, the app shows those. Use a larger distance for fast trains, and for metro lines where the signal is weak underground.
+Move the slider under **Alert me** to be warned earlier or later, from 150 m to 5 km. The circle on the map shows where the alert starts, and the line under the distance says roughly how long the ride from there takes. Where feet and miles are used, the app shows those. Use a larger distance for fast trains, and for metro lines where the signal is weak underground.
 
 ## Only at your usual times
 
@@ -40,6 +42,10 @@ Switch on **Only at my usual times** and choose the days and hours you normally 
 ## Save
 
 Tap **Save**. The stop is switched on from then on.
+
+## Switch a stop on or off
+
+Use the switch next to the stop in the list, as you would for an alarm. Tap the stop itself to change it.
 
 ## How many stops
 

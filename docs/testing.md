@@ -1,6 +1,6 @@
 # Testing
 
-What is tested, how, and what is not. Numbers measured on 7 December 2026 with Xcode 27.2 on an iPhone simulator.
+What is tested, how, and what is not. Numbers measured on 22 December 2026 with Xcode 27.3 on an iPhone simulator.
 
 ## Where it started
 
@@ -10,22 +10,22 @@ What is tested, how, and what is not. Numbers measured on 7 December 2026 with X
 
 | Layer | Tests | What they prove |
 | --- | --- | --- |
-| Unit | 48 | Alert decisions, schedules, demo timing, readiness rows, transport kinds and their name guessing, how a search result becomes a stop |
+| Unit | 65 | Alert decisions, schedules, demo timing, readiness rows, the answer to "can I doze off?", how far along a ride is, the scale of the distance slider, transport kinds and their name guessing, how a search result becomes a stop |
 | Integration | 71 | Stops saved to and read from a SwiftData store in memory; every notification the app schedules, replaces and removes; a whole ride with positions and time fed by hand, including snooze, passing the stop, a late wake-up after iOS suspended the app, the demo, and the buttons on the notification; saved stops turned into watched circles (20-circle limit, removal, updates) and circle events turned into rides (schedule, ten-minute cooldown) |
-| UI | 6 | The app driven in the simulator: empty state, adding a stop from search, a search with no match, renaming, deleting, opening "Try the alert" |
+| UI | 7 | The app driven in the simulator: welcome screen, adding a stop from search, a search with no match, renaming, switching a stop off in the list, deleting, opening "Try the alert" |
 
-Line coverage of the app is 36.8 % (1,197 of 3,251 lines). By area:
+Line coverage of the app is 28.5 % (1,245 of 4,370 lines). It was 36.8 % before the screens were redrawn: more lines are covered, but most new ones draw screens, which these tests do not open. By area:
 
 | Area | Coverage |
 | --- | --- |
-| Alert logic (`ArrivalDecider`, `AlertDemo`, `TransportKind`) | 100 % |
+| Alert logic (`ArrivalDecider`, `AlertDemo`, `TransportKind`, `AlertDistance`, `RideProgress`, `WatchStatus`) | 100 % |
 | `Stop` | 96 % |
-| `Notifier` | 95 % |
-| `StopMonitor` | 86 % |
-| `RideTracker` | 86 % |
-| `AlertReadiness` | 73 % |
+| `Notifier` | 96 % |
+| `StopMonitor` | 81 % |
+| `RideTracker` | 90 % |
+| `AlertReadiness` | 90 % |
 | `StopSearch` | 12 % |
-| Screens (`Views/`) | 0 to 72 %, from being launched as the test host only |
+| Screens (`Views/`) | 0 to 97 %, from being launched as the test host only |
 
 The coverage number comes from the unit and integration tests. UI tests run without coverage: they are there to prove the paths work, and measuring them would roughly double their time.
 
@@ -67,5 +67,5 @@ New tests are written with Swift Testing (`@Test`, `#expect`). The 28 older ones
 | Live Apple Maps search and the as-you-type suggestions | `MKLocalSearchCompletion` cannot be created in a test, and results depend on the network | A protocol in front of the two completers |
 | `AlertReadiness.current`, the system-facing halves of the three protocols | Thin calls into the system with no logic | Covered by use on a device |
 | Distance and time formatting | They follow the device's region, and take no locale parameter | A locale parameter on `DistanceFormat` and `ScheduleFormat` |
-| Screens beyond the six UI paths, Dynamic Type, dark mode | Snapshot tests were considered and left out: they need a third-party package and break on every OS update | Revisit with the design work |
+| Screens beyond the seven UI paths, Dynamic Type, dark mode | Snapshot tests were considered and left out: they need a third-party package and break on every OS update | Looked at by hand when a screen changes. `-uiTesting -sampleStops` opens a Debug build with made-up stops for this and for screenshots |
 | Permission prompts | System alerts, which the tests avoid | Manual check on a clean install |

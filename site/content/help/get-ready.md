@@ -8,7 +8,7 @@ Arrivato needs two things from your iPhone: to know when you are near a stop, an
 
 ## Location: Always, and precise
 
-Arrivato asks for your location in two steps: first while you use the app, then to change that to **Always**. Say yes to both.
+Once you have saved a stop, a card at the top of the list asks for what is missing. Arrivato asks for your location in two steps: first while you use the app, then to change that to **Always**. Say yes to both.
 
 - **Always** lets your iPhone wake Arrivato near a stop while the app is closed. Without it, Arrivato cannot notice your stop while the app is closed.
 - **Precise Location** must stay on. With an approximate location, the alert could come too early or too late.
@@ -29,7 +29,9 @@ To change this later, open the Settings app, tap **Notifications**, then **Arriv
 
 ## Let Arrivato check for you
 
-Open **Try the alert** and look at **Is this phone ready?**. It lists each setting above and says which ones are worth fixing before your ride, with a button that takes you to the right place in Settings.
+The top of the stop list says **You can doze off** when your stops are watched and nothing Arrivato can check is in the way of an alert. Otherwise it names the first thing to fix.
+
+For the whole list, open **Try the alert** and look at **Is this phone ready?**. It lists each setting above and says which ones are worth fixing before your ride, with a button that takes you to the right place in Settings.
 
 ## What Arrivato cannot override
 

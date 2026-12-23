@@ -22,9 +22,9 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/stops.png" width="250" alt="The list of saved stops, each with the icon and colour of its kind of transport and its alert distance">
-  <img src="assets/screenshots/new-stop.png" width="250" alt="A new stop: its name, a map with the alert circle around the pin, the kind of transport and the alert distance">
-  <img src="assets/screenshots/get-off-now.png" width="250" alt="The Get off now alert for Central Station, with a large Got it button and Snooze 1 min">
+  <img src="assets/screenshots/stops.png" width="250" alt="The list of saved stops, each with the icon and colour of its kind of transport, its alert distance and a switch">
+  <img src="assets/screenshots/new-stop.png" width="250" alt="A new stop: a map with the alert circle around the pin, its name, the kind of transport and the alert distance">
+  <img src="assets/screenshots/get-off-now.png" width="250" alt="The Get off now alert for Central Station over the whole screen, with a large Got it button and Snooze 1 min">
 </p>
 
 Save the stops where you get off the tram, metro, train or bus. When you get
