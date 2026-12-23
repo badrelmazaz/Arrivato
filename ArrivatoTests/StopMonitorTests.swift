@@ -245,6 +245,13 @@ struct StopMonitorTests {
         await monitor.sync()
         #expect(world.rides.ride == nil)
         #expect(world.notifications.pending.isEmpty)
+
+        // A slip of the finger: switched on again, iOS reports the circle anew.
+        stop.isEnabled = true
+        try container.mainContext.save()
+        await monitor.sync()
+        await handle([entered(stop, at: world.clock.now)])
+        #expect(world.rides.ride?.stopID == stop.id)
     }
 
     @Test("Deleting a stop ends the ride to it")

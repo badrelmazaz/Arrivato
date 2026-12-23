@@ -78,4 +78,28 @@ final class StopScheduleTests: XCTestCase {
         XCTAssertTrue(stop.isActive(at: date(day: 13, 1, 30), calendar: calendar))
         XCTAssertFalse(stop.isActive(at: date(day: 13, 23, 30), calendar: calendar))
     }
+
+    func testActiveUntilTheLastMinuteOfTheWindow() {
+        let day = stop(weekdays: [2], from: 7 * 60, to: 9 * 60)
+        XCTAssertEqual(day.activeUntil(from: date(day: 7, 8, 55), calendar: calendar), date(day: 7, 9, 0))
+        XCTAssertEqual(day.activeUntil(from: date(day: 7, 9, 0), calendar: calendar), date(day: 7, 9, 0))
+        XCTAssertNil(day.activeUntil(from: date(day: 7, 9, 1), calendar: calendar))
+
+        let night = stop(weekdays: [2], from: 22 * 60, to: 60)
+        XCTAssertEqual(night.activeUntil(from: date(day: 7, 23, 0), calendar: calendar), date(day: 8, 1, 0))
+        XCTAssertEqual(night.activeUntil(from: date(day: 8, 0, 30), calendar: calendar), date(day: 8, 1, 0))
+    }
+
+    func testActiveUntilLooksPastWindowsThatTouch() {
+        // Monday to Wednesday, all day: on Monday noon the end is not within a day.
+        let stop = stop(weekdays: [2, 3, 4], from: 0, to: 24 * 60 - 1)
+        XCTAssertNil(stop.activeUntil(from: date(day: 7, 12, 0), calendar: calendar))
+        XCTAssertEqual(stop.activeUntil(from: date(day: 9, 12, 0), calendar: calendar), date(day: 9, 23, 59))
+    }
+
+    func testNoEndWithoutASchedule() {
+        let stop = stop(weekdays: [], from: 0, to: 0)
+        stop.usesSchedule = false
+        XCTAssertNil(stop.activeUntil(from: date(day: 7, 8, 0), calendar: calendar))
+    }
 }

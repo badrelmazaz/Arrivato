@@ -34,12 +34,12 @@ struct WatchStatusTests {
 
     @Test("Says how many stops are watched when nothing is in the way")
     func ready() {
-        #expect(status(stops(3)) == .ready(stops: 3))
+        #expect(status(stops(3)) == .ready(stops: 3, until: nil))
     }
 
     @Test("Does not count stops iOS cannot watch")
     func moreThanTheLimit() {
-        #expect(status(stops(24)) == .ready(stops: 20))
+        #expect(status(stops(24)) == .ready(stops: 20, until: nil))
         // The one stop that could alert now comes after the first 20.
         #expect(status((0..<20).map { _ in notToday() } + stops(1)) == .outsideTimes)
     }
@@ -54,7 +54,19 @@ struct WatchStatusTests {
     @Test("Does not promise an alert outside the usual times of every stop")
     func outsideTimes() {
         #expect(status([notToday()]) == .outsideTimes)
-        #expect(status([notToday()] + stops(2)) == .ready(stops: 2))
+        #expect(status([notToday()] + stops(2)) == .ready(stops: 2, until: nil))
+    }
+
+    @Test("Says until when, if the usual times of a stop end today")
+    func endsSoon() throws {
+        let stop = TestStops.tram("Commute")
+        let end = try #require(Calendar.current.dateInterval(of: .minute, for: now.addingTimeInterval(5 * 60))?.start)
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: end)
+        stop.usesSchedule = true
+        stop.weekdays = Array(1...7)
+        stop.endMinute = try #require(parts.hour) * 60 + #require(parts.minute)
+        stop.startMinute = (stop.endMinute + 24 * 60 - 120) % (24 * 60)
+        #expect(status([stop] + stops(2)) == .ready(stops: 3, until: end))
     }
 
     @Test("Any problem comes before the good news", arguments: 0..<9)

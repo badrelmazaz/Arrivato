@@ -26,12 +26,7 @@ struct RideScene: View {
     private var isAlerting: Bool { ride.phase == .urgent && !hasArrived }
 
     private var mood: SceneMood {
-        if hasArrived { return .calm }
-        return switch ride.phase {
-        case .countdown, .comingUp: .calm
-        case .urgent: .urgent
-        case .snoozed: .asleep
-        }
+        hasArrived ? .calm : ride.mood
     }
 
     private var isMoving: Bool {
@@ -333,7 +328,13 @@ struct RideCard: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var isAlerting: Bool { ride.phase == .urgent }
+    private var title: LocalizedStringKey {
+        switch ride.phase {
+        case .countdown, .comingUp: "On your way"
+        case .urgent: "Get off now"
+        case .snoozed: "Snoozed"
+        }
+    }
 
     var body: some View {
         let layout =
@@ -346,7 +347,7 @@ struct RideCard: View {
                     .animation(.smooth, value: ride.progress)
                     .frame(height: 52)
                 VStack(alignment: .leading) {
-                    Text(isAlerting ? "Get off now" : "On your way")
+                    Text(title)
                         .font(.subheadline)
                     Text(ride.name)
                         .font(.title3.bold())
@@ -364,5 +365,16 @@ struct RideCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Opens the ride")
+    }
+}
+
+extension RideTracker.Ride {
+    /// The light the ride is shown in.
+    var mood: SceneMood {
+        switch phase {
+        case .countdown, .comingUp: .calm
+        case .urgent: .urgent
+        case .snoozed: .asleep
+        }
     }
 }

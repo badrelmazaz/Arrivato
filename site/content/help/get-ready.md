@@ -33,7 +33,7 @@ To change this later, open the Settings app, tap **Notifications**, then **Arriv
 
 ## Let Arrivato check for you
 
-The top of the stop list says **You can doze off** when at least one stop can alert at this time and nothing Arrivato can check is in the way. Otherwise it says why not: a setting to fix, every stop switched off, or a time outside the usual times of your stops.
+The top of the stop list says **You can doze off** when at least one stop can alert at this time and nothing Arrivato can check is in the way. If the usual times of a stop end within a day, it also says until when. Otherwise it says why not: a setting to fix, every stop switched off, or a time outside the usual times of your stops.
 
 For the whole list, open **Try the alert** and look at **Is this phone ready?**. It lists each setting above and says which ones are worth fixing before your ride, with a button that takes you to the right place in Settings.
 

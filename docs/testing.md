@@ -10,18 +10,18 @@ What is tested, how, and what is not. Numbers measured on 22 December 2026 with 
 
 | Layer | Tests | What they prove |
 | --- | --- | --- |
-| Unit | 66 | Alert decisions, schedules, demo timing, readiness rows, the answer to "can I doze off?", how far along a ride is, the scale of the distance slider, transport kinds and their name guessing, how a search result becomes a stop |
+| Unit | 70 | Alert decisions, schedules, demo timing, readiness rows, the answer to "can I doze off?", how far along a ride is, the scale of the distance slider, transport kinds and their name guessing, how a search result becomes a stop |
 | Integration | 75 | Stops saved to and read from a SwiftData store in memory; every notification the app schedules, replaces and removes; a whole ride with positions and time fed by hand, including snooze, passing the stop, a late wake-up after iOS suspended the app, the demo, and the buttons on the notification; saved stops turned into watched circles (20-circle limit, removal, updates) and circle events turned into rides (schedule, ten-minute cooldown) |
 | UI | 7 | The app driven in the simulator: welcome screen, adding a stop from search, a search with no match, renaming, switching a stop off in the list, deleting, opening "Try the alert" |
 
-Line coverage of the app is 28.8 % (1,298 of 4,510 lines). It was 36.8 % before the screens were redrawn: more lines are covered, but most new ones draw screens, which these tests do not open. By area:
+Line coverage of the app is 29.1 % (1,321 of 4,546 lines). It was 36.8 % before the screens were redrawn: more lines are covered, but most new ones draw screens, which these tests do not open. By area:
 
 | Area | Coverage |
 | --- | --- |
 | Alert logic (`ArrivalDecider`, `AlertDemo`, `TransportKind`, `AlertDistance`, `RideProgress`, `WatchStatus`) | 100 % |
-| `Stop` | 96 % |
+| `Stop` | 97 % |
 | `Notifier` | 96 % |
-| `StopMonitor` | 77 % |
+| `StopMonitor` | 76 % |
 | `RideTracker` | 90 % |
 | `AlertReadiness` | 90 % |
 | `StopSearch` | 12 % |

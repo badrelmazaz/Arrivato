@@ -11,9 +11,10 @@ struct WatchStatusRow: View {
 
     var body: some View {
         switch status {
-        case .ready(let stops):
+        case .ready(let stops, let until):
             NoticeRow(
-                title: "You can doze off",
+                title: until.map { "You can doze off until \($0, format: .dateTime.hour().minute())" }
+                    ?? "You can doze off",
                 message: "Arrivato is watching ^[\(stops) stop](inflect: true).",
                 systemImage: "moon.zzz.fill")
         case .allOff:

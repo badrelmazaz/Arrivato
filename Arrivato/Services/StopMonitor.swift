@@ -126,8 +126,9 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
     func refreshAuthorization() {
         if authorization != manager.authorizationStatus {
             authorization = manager.authorizationStatus
-            // Circles added under another permission are added again by the next sync.
+            // Add every circle again: the ones there were added under another permission.
             registered = [:]
+            if authorization == .authorizedAlways { Task { await sync() } }
         }
         updateSession()
         findLocationForSearch()
@@ -191,6 +192,10 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
         let enabled = stops.filter(\.isEnabled)
         if let ride = rides.ride, !ride.isTest, !enabled.contains(where: { $0.id == ride.stopID }) {
             rides.acknowledge()
+            // Switched on again, e.g. after a slip of the finger, it must alert
+            // again, and not count as a repeat of the ride that ended here.
+            stops.first { $0.id == ride.stopID }?.lastNotifiedAt = nil
+            try? container.mainContext.save()
         }
 
         guard let watcher else { return }

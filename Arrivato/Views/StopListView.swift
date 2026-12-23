@@ -95,7 +95,7 @@ struct StopListView: View {
                     RideCard(ride: ride, onOpen: { isRideOpen = true })
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(
-                            SceneBackground(mood: ride.phase == .urgent ? .urgent : .calm)
+                            SceneBackground(mood: ride.mood)
                                 .zoomSource(id: ZoomSource.ride, in: zoom))
                 }
             }
