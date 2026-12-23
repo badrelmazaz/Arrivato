@@ -21,38 +21,53 @@ struct AlertDemoView: View {
     @State private var readiness = AlertReadiness()
     /// A test was started from this screen.
     @State private var hasRun = false
+    /// The test as last seen: it stays on screen while the dot lands.
+    @State private var landing: RideTracker.Ride?
 
     private var demo: RideTracker.Ride? { rides.ride.flatMap { $0.isTest ? $0 : nil } }
     private var isRealRideActive: Bool { rides.ride?.isTest == false }
 
     var body: some View {
-        NavigationStack {
-            List {
-                if let demo {
-                    running(demo)
-                } else if hasRun {
-                    finished
-                } else {
-                    intro
+        ZStack {
+            if let ride = demo ?? landing {
+                RideScene(
+                    ride: ride, hasArrived: demo == nil,
+                    closeTitle: "Cancel", closeSymbol: "xmark",
+                    onGotIt: { gotIt(ride) }, onSnooze: rides.snooze, onClose: { dismiss() }
+                )
+                .transition(.opacity)
+            } else {
+                NavigationStack {
+                    List {
+                        if hasRun { finished } else { intro }
+                    }
+                    .navigationTitle("Try the alert")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Close") { dismiss() }
+                        }
+                    }
                 }
+                .transition(.opacity)
             }
-            .navigationTitle("Try the alert")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(demo == nil ? "Close" : "Cancel") { dismiss() }
-                }
-            }
-            .task { await refresh() }
-            .onChange(of: scenePhase) { _, phase in
-                // The user may be coming back from Settings.
-                if phase == .active { Task { await refresh() } }
-            }
-            .onChange(of: monitor.authorization) { Task { await refresh() } }
-            .onChange(of: demo?.phase) { _, phase in announce(phase) }
-            // Closing the screen cancels a running test and its notifications.
-            .onDisappear { if demo != nil { rides.acknowledge() } }
         }
+        .animation(.smooth, value: demo == nil && landing == nil)
+        .alertsOnTop()
+        .task { await refresh() }
+        .task(id: landing) {
+            guard landing != nil else { return }
+            try? await Task.sleep(for: .seconds(2.4))
+            if !Task.isCancelled { landing = nil }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // The user may be coming back from Settings.
+            if phase == .active { Task { await refresh() } }
+        }
+        .onChange(of: monitor.authorization) { Task { await refresh() } }
+        .onChange(of: demo?.phase) { _, phase in announce(phase) }
+        // Closing the screen cancels a running test and its notifications.
+        .onDisappear { if demo != nil { rides.acknowledge() } }
     }
 
     // MARK: Before
@@ -98,34 +113,10 @@ struct AlertDemoView: View {
         }
     }
 
-    // MARK: During
-
-    @ViewBuilder private func running(_ demo: RideTracker.Ride) -> some View {
-        Section {
-            StepsView(current: step(for: demo.phase))
-        }
-        Section {
-            if case .countdown(let until) = demo.phase {
-                CountdownRing(until: until, total: AlertDemo.countdown)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                Label("Lock your phone or go to the Home Screen now.", systemImage: "lock.iphone")
-                    .font(.headline)
-            } else {
-                RideCard(ride: demo, onGotIt: rides.acknowledge, onSnooze: rides.snooze)
-            }
-        } footer: {
-            if demo.phase == .comingUp {
-                Text("That was the heads-up. “Get off now” follows in about \(Int(AlertDemo.urgentGap)) seconds.")
-            }
-        }
-    }
-
     // MARK: After
 
     @ViewBuilder private var finished: some View {
         Section {
-            StepsView(current: 3)
             Label("That’s what you’ll get near your stop.", systemImage: "checkmark.circle.fill")
                 .font(.headline)
             Button("Run again", systemImage: "arrow.clockwise", action: start)
@@ -142,7 +133,14 @@ struct AlertDemoView: View {
 
     // MARK: Actions
 
+    private func gotIt(_ ride: RideTracker.Ride) {
+        // As on a ride: the landing is for "get off now", not for giving up early.
+        if ride.phase == .urgent { landing = ride }
+        rides.acknowledge()
+    }
+
     private func start() {
+        landing = nil
         Task {
             _ = await Notifier.requestAuthorization()
             await refresh()
@@ -157,21 +155,7 @@ struct AlertDemoView: View {
     }
 
     private func open(_ fix: AlertReadiness.Fix) {
-        let address: String
-        switch fix {
-        case .none: return
-        case .notificationSettings: address = UIApplication.openNotificationSettingsURLString
-        case .appSettings: address = UIApplication.openSettingsURLString
-        }
-        if let url = URL(string: address) { openURL(url) }
-    }
-
-    private func step(for phase: RideTracker.Ride.Phase) -> Int {
-        switch phase {
-        case .countdown: 0
-        case .comingUp: 1
-        case .urgent, .snoozed: 2
-        }
+        if let url = fix.url { openURL(url) }
     }
 
     /// Tells VoiceOver users when the test moves on.
@@ -190,83 +174,13 @@ struct AlertDemoView: View {
     }
 }
 
-/// Heads-up, Get off now, Done: which steps of the test have happened.
-private struct StepsView: View {
-    /// 0 before the heads-up, 1 after it, 2 during "get off now", 3 when done.
-    let current: Int
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private let titles: [LocalizedStringResource] = ["Heads-up", "Get off now", "Done"]
-
-    var body: some View {
-        // Side by side, or one under the other when the text is very large.
-        let isStacked = dynamicTypeSize.isAccessibilitySize
-        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .top))
-        layout {
-            ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
-                let reached = current > index
-                let step = isStacked ? AnyLayout(HStackLayout(alignment: .firstTextBaseline)) : AnyLayout(VStackLayout())
-                step {
-                    Image(systemName: reached ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(reached ? Color(.statusOK) : Color.secondary)
-                    Text(title)
-                        .font(isStacked ? .body : .footnote)
-                        .multilineTextAlignment(isStacked ? .leading : .center)
-                        .foregroundStyle(reached ? .primary : .secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .center)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(title))
-                .accessibilityValue(reached ? "Done" : "Not yet")
-            }
-        }
-    }
-}
-
-private struct CountdownRing: View {
-    let until: Date
-    let total: TimeInterval
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// Grows with the number inside it.
-    @ScaledMetric(relativeTo: .largeTitle) private var diameter = 150.0
-
-    var body: some View {
-        // At the largest text sizes the caption no longer fits inside the ring.
-        let captionIsOutside = dynamicTypeSize.isAccessibilitySize
-        TimelineView(.periodic(from: .now, by: 0.1)) { context in
-            let left = max(0, until.timeIntervalSince(context.date))
-            let seconds = Int(left.rounded(.up))
-            VStack {
-                if captionIsOutside {
-                    Text("Heads-up in")
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                }
-                ZStack {
-                    Circle().stroke(.fill.secondary, lineWidth: 10)
-                    Circle()
-                        .trim(from: 0, to: left / total)
-                        .stroke(.tint, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    VStack(spacing: 0) {
-                        if !captionIsOutside {
-                            Text("Heads-up in")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                        Text("\(seconds)")
-                            .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                            .monospacedDigit()
-                    }
-                }
-                .frame(width: diameter, height: diameter)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Heads-up in")
-            .accessibilityValue("\(seconds) seconds")
-            .accessibilityAddTraits(.updatesFrequently)
+extension AlertReadiness.Fix {
+    /// The page of the Settings app to open, if there is one.
+    @MainActor var url: URL? {
+        switch self {
+        case .none: nil
+        case .notificationSettings: URL(string: UIApplication.openNotificationSettingsURLString)
+        case .appSettings: URL(string: UIApplication.openSettingsURLString)
         }
     }
 }

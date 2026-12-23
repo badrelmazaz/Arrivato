@@ -98,6 +98,46 @@ struct StopMonitorTests {
         #expect(await watcher.circles.count == 1)
     }
 
+    @Test("A change to one stop leaves the circles of the others alone")
+    func addsOnlyWhatChanged() async throws {
+        // Adding a circle again reports an arrival when the phone is inside it.
+        let home = try save(TestStops.tram("Home"))
+        let work = try save(TestStops.tram("Work"))
+        let watcher = FakeRegionWatcher()
+        let monitor = monitor(watcher)
+        await monitor.start()
+
+        work.isEnabled = false
+        try container.mainContext.save()
+        await monitor.sync()
+        work.isEnabled = true
+        try container.mainContext.save()
+        await monitor.sync()
+        watcher.finish()
+
+        #expect(await watcher.added == [home, work, work].map(\.id.uuidString))
+    }
+
+    @Test("Switches flipped quickly leave every stop that is on with its circle")
+    func overlappingSyncs() async throws {
+        let stops = try (1...3).map { try save(TestStops.tram("Stop \($0)")) }
+        let watcher = FakeRegionWatcher()
+        let monitor = monitor(watcher)
+        await monitor.start()
+
+        for stop in stops { stop.isEnabled = false }
+        try container.mainContext.save()
+        let off = Task { await monitor.sync() }
+        await Task.yield()
+        for stop in stops { stop.isEnabled = true }
+        try container.mainContext.save()
+        await monitor.sync()
+        await off.value
+        watcher.finish()
+
+        #expect(await Set(watcher.identifiers) == Set(stops.map(\.id.uuidString)))
+    }
+
     @Test("iOS allows 20 circles: only the first 20 enabled stops by name are watched")
     func capsAtTwentyStops() async throws {
         var stops: [Stop] = []
@@ -184,6 +224,44 @@ struct StopMonitorTests {
             RegionEvent(identifier: "not-a-uuid", change: .entered, date: world.clock.now),
             RegionEvent(identifier: "not-a-uuid", change: .exited, date: world.clock.now)
         ])
+        #expect(world.rides.ride == nil)
+    }
+
+    @Test("Switching a stop off ends the ride to it, and only that ride")
+    func switchingOffEndsRide() async throws {
+        let stop = try save(TestStops.tram())
+        let other = try save(TestStops.tram("Other"))
+        let watcher = FakeRegionWatcher()
+        let monitor = monitor(watcher)
+        await handle([entered(stop, at: world.clock.now)])
+
+        other.isEnabled = false
+        try container.mainContext.save()
+        await monitor.sync()
+        #expect(world.rides.ride?.stopID == stop.id)
+
+        stop.isEnabled = false
+        try container.mainContext.save()
+        await monitor.sync()
+        #expect(world.rides.ride == nil)
+        #expect(world.notifications.pending.isEmpty)
+
+        // A slip of the finger: switched on again, iOS reports the circle anew.
+        stop.isEnabled = true
+        try container.mainContext.save()
+        await monitor.sync()
+        await handle([entered(stop, at: world.clock.now)])
+        #expect(world.rides.ride?.stopID == stop.id)
+    }
+
+    @Test("Deleting a stop ends the ride to it")
+    func deletingEndsRide() async throws {
+        let stop = try save(TestStops.tram())
+        await handle([entered(stop, at: world.clock.now)])
+
+        container.mainContext.delete(stop)
+        try container.mainContext.save()
+        await monitor(FakeRegionWatcher()).sync()
         #expect(world.rides.ride == nil)
     }
 

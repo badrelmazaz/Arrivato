@@ -118,6 +118,8 @@ actor FakeRegionWatcher: RegionWatcher {
 
     private(set) var circles: [String: Circle] = [:]
     private(set) var removed: [String] = []
+    /// Every circle handed over, also one that replaced another.
+    private(set) var added: [String] = []
     private let stream: AsyncStream<RegionEvent>
     private let continuation: AsyncStream<RegionEvent>.Continuation
 
@@ -129,6 +131,7 @@ actor FakeRegionWatcher: RegionWatcher {
     var identifiers: [String] { Array(circles.keys) }
 
     func add(center: CLLocationCoordinate2D, radius: Double, identifier: String) {
+        added.append(identifier)
         circles[identifier] = Circle(latitude: center.latitude, longitude: center.longitude, radius: radius)
     }
 
@@ -164,7 +167,7 @@ struct RideWorld {
         notifications = FakeNotifications(clock: clock)
         rides = RideTracker(
             notifier: Notifier(center: notifications), location: location,
-            now: { clock.now }, tickEvery: nil, events: events)
+            now: { clock.now }, tickEvery: nil, sweepAfter: .zero, events: events)
     }
 
     /// Moves time on, lets due notifications arrive, and re-checks the ride.

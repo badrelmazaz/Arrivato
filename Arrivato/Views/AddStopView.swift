@@ -15,6 +15,7 @@ struct AddStopView: View {
         NavigationStack {
             StopSearchView(
                 nearby: nearby,
+                onAllowLocation: allowLocation,
                 onPick: { picked = $0 },
                 onChooseOnMap: { picked = StopCandidate() }
             )
@@ -27,11 +28,21 @@ struct AddStopView: View {
                 StopEditorView(stop: nil, place: place, onDone: { dismiss() })
             }
         }
+        // The editor, once open, does this itself.
+        .alertsOnTop(isCovered: picked != nil)
+    }
+
+    /// Only while the location was never asked for: iOS asks once.
+    private var allowLocation: (() -> Void)? {
+        guard monitor.authorization == .notDetermined else { return nil }
+        return { monitor.requestLocationForSearch() }
     }
 
     /// About 50 km around the phone, when iOS already knows where it is.
     private var nearby: MKCoordinateRegion? {
-        monitor.lastKnownLocation.map {
+        // Read so that the region follows when the permission is given.
+        guard monitor.authorization != .notDetermined else { return nil }
+        return monitor.lastKnownLocation.map {
             MKCoordinateRegion(center: $0.coordinate, latitudinalMeters: 50_000, longitudinalMeters: 50_000)
         }
     }

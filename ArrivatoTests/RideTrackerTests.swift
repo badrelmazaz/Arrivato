@@ -159,6 +159,24 @@ struct RideTrackerTests {
         #expect(!world.location.isRunning)
     }
 
+    @Test("An alert that shows up just after 'Got it' is removed")
+    func lateAlertAfterGotIt() async {
+        rides.start(for: stop)
+        rides.acknowledge()
+        Notifier(center: center).postHeadsUp(stopID: stop.id, name: stop.name, distance: nil, now: world.clock.now)
+        await rides.sweeping?.value
+        #expect(center.deliveredIDs.isEmpty)
+    }
+
+    @Test("The look for a late alert leaves a new ride to the same stop alone")
+    func newRideAfterGotIt() async {
+        rides.start(for: stop)
+        rides.acknowledge()
+        rides.start(for: stop)
+        await rides.sweeping?.value
+        #expect(center.deliveredIDs == [headsUpID])
+    }
+
     @Test("Snooze pauses the alert for a minute, then it starts again")
     func snooze() async {
         rides.start(for: stop)

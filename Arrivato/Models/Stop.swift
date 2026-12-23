@@ -70,4 +70,24 @@ final class Stop {
         }
         return false
     }
+
+    /// The last minute an alert is allowed, counted from `date`. Nil if there
+    /// is no end within a day, or if no alert is allowed at `date`.
+    func activeUntil(from date: Date, calendar: Calendar = .current) -> Date? {
+        guard usesSchedule, isActive(at: date, calendar: calendar) else { return nil }
+        let endTime = DateComponents(hour: endMinute / 60, minute: endMinute % 60)
+        var moment = date
+        while moment.timeIntervalSince(date) < 24 * 60 * 60 {
+            // From just before this minute, which may itself be the last one.
+            guard let minute = calendar.dateInterval(of: .minute, for: moment)?.start,
+                let end = calendar.nextDate(after: minute.addingTimeInterval(-1), matching: endTime, matchingPolicy: .nextTime)
+            else { return nil }
+            // One window may run straight into the next, e.g. all day, every day.
+            moment = end.addingTimeInterval(60)
+            if !isActive(at: moment, calendar: calendar) {
+                return end.timeIntervalSince(date) < 24 * 60 * 60 ? end : nil
+            }
+        }
+        return nil
+    }
 }

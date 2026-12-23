@@ -4,51 +4,50 @@
 
 import SwiftUI
 
-/// One saved stop in the list: its kind, name, and when it alerts.
+/// One saved stop in the list, like an alarm in Clock: tap it to change it,
+/// use the switch to turn its alert on or off.
 struct StopRow: View {
-    let stop: Stop
+    @Bindable var stop: Stop
+    let onEdit: () -> Void
+    let onSwitched: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// Keeps the names in a column, and grows with the text.
-    @ScaledMetric(relativeTo: .body) private var iconWidth = 30.0
 
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            // The icon sits in the first line of the name, so the name keeps the full width.
-            VStack(alignment: .leading) {
-                Text("\(Text(Image(systemName: stop.kind.symbolName)).foregroundStyle(iconStyle)) \(stop.name)")
-                    .accessibilityLabel("\(stop.kind.displayName), \(stop.name)")
-                Text(summary)
-                    .foregroundStyle(.secondary)
-                if !stop.isEnabled {
-                    Label("Alerts off", systemImage: "bell.slash")
-                        .foregroundStyle(.secondary)
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            Button(action: onEdit) {
+                layout {
+                    KindBadge(kind: stop.kind, isOn: stop.isEnabled)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(stop.name)
+                            .font(.headline)
+                            .foregroundStyle(stop.isEnabled ? .primary : .secondary)
+                        Text(summary)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
             }
-        } else {
-            HStack {
-                Image(systemName: stop.kind.symbolName)
-                    .foregroundStyle(iconStyle)
-                    .frame(width: iconWidth)
-                    .accessibilityLabel(stop.kind.displayName)
-                VStack(alignment: .leading) {
-                    Text(stop.name)
-                    Text(summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                if !stop.isEnabled {
-                    Spacer()
-                    Image(systemName: "bell.slash")
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel("Alerts off")
-                }
+            .buttonStyle(.plain)
+            .accessibilityHint("Edits the stop")
+
+            // At the largest text sizes the switch has a line of its own, with its label.
+            if isStacked {
+                Toggle("Alert", isOn: $stop.isEnabled)
+                    .accessibilityLabel("Alert for \(stop.name)")
+            } else {
+                Toggle("Alert for \(stop.name)", isOn: $stop.isEnabled)
+                    .labelsHidden()
             }
         }
-    }
-
-    private var iconStyle: AnyShapeStyle {
-        stop.isEnabled ? AnyShapeStyle(stop.kind.tint) : AnyShapeStyle(.secondary)
+        .padding(.vertical, 4)
+        .animation(.smooth(duration: 0.25), value: stop.isEnabled)
+        .sensoryFeedback(.selection, trigger: stop.isEnabled)
+        .onChange(of: stop.isEnabled, onSwitched)
     }
 
     private var summary: String {

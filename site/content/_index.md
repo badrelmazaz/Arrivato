@@ -28,15 +28,15 @@ ride:
     - title: Save your stop
       text: Find it by the name on the sign, or drop a pin on the map. Say whether it is a tram, metro, train or bus.
       picture: new-stop.png
-      alt: "A new stop in the app: its name, a map with the alert circle around the pin, the kind of transport and the alert distance."
+      alt: "A new stop in the app: a map with the alert circle around the pin, the name of the stop, the kind of transport and the alert distance."
     - title: Doze off
       text: Read, sleep or listen to music. Your iPhone watches for the stop, so the app can stay closed.
       picture: stops.png
-      alt: The list of saved stops in the app, each with the icon of its kind of transport and its alert distance.
+      alt: The list of saved stops in the app, each with the icon of its kind of transport, its alert distance and a switch.
     - title: Get off on time
       text: First a heads-up that your stop is coming up. Then “Get off now”, every 20 seconds for up to three minutes, until you tap Got it.
       picture: get-off-now.png
-      alt: The Get off now alert for Central Station, with a large Got it button and Snooze 1 min below it.
+      alt: "The Get off now alert for Central Station, over the whole screen in red: the letter A of the app icon with rings around its amber dot, a large Got it button and Snooze 1 min below it."
 privacy:
   title: Nothing leaves your phone.
   text: No account, no server, no tracking, no ads. Your stops stay on the device, and so does where you are. The one exception is Apple Maps, which draws the map. A search for a stop sends it the words you type and the rough area you are in.
