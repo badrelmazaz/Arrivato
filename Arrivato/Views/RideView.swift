@@ -15,10 +15,13 @@ struct RideScene: View {
     let onGotIt: () -> Void
     let onSnooze: () -> Void
     let onClose: () -> Void
+    /// Ends a ride before "get off now".
+    var onEnd: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var progress = 0.0
     @State private var pulse = 0
+    @State private var isConfirmingEnd = false
 
     private var isAlerting: Bool { ride.phase == .urgent && !hasArrived }
 
@@ -70,6 +73,8 @@ struct RideScene: View {
         }
         .onChange(of: target, initial: true) { _, target in follow(target) }
         .onChange(of: hasArrived) { _, arrived in if arrived { land() } }
+        // The question is out of date once it is time to get off.
+        .onChange(of: ride.phase) { isConfirmingEnd = false }
     }
 
     private var closeButton: some View {
@@ -102,23 +107,42 @@ struct RideScene: View {
 
     private var answers: some View {
         VStack(spacing: 4) {
-            Button("Got it", action: onGotIt)
-                .buttonStyle(SceneButtonStyle(mood: mood))
-            Button("Snooze 1 min", action: onSnooze)
-                .buttonStyle(SceneSecondaryButtonStyle())
-                // Keeps its place, so "Got it" does not jump when the alert starts.
-                .opacity(isAlerting ? 1 : 0)
-                .disabled(!isAlerting)
-                .accessibilityHidden(!isAlerting)
+            if ride.phase == .comingUp {
+                // Not "Got it": that ends the ride, and the alert still has to come.
+                Button("Keep dozing", action: onClose)
+                    .buttonStyle(SceneButtonStyle(mood: mood))
+                Button("End this ride") { isConfirmingEnd = true }
+                    .buttonStyle(SceneSecondaryButtonStyle())
+                    .confirmationDialog("End this ride?", isPresented: $isConfirmingEnd, titleVisibility: .visible) {
+                        Button("End this ride", role: .destructive, action: onEnd)
+                    } message: {
+                        Text("You will not be told to get off at \(ride.name).")
+                    }
+            } else {
+                Button("Got it", action: onGotIt)
+                    .buttonStyle(SceneButtonStyle(mood: mood))
+                Button("Snooze 1 min", action: onSnooze)
+                    .buttonStyle(SceneSecondaryButtonStyle())
+                    // Keeps its place, so "Got it" does not jump when the alert starts.
+                    .opacity(isAlerting ? 1 : 0)
+                    .disabled(!isAlerting)
+                    .accessibilityHidden(!isAlerting)
+            }
         }
         .padding(.top, 8)
-        .opacity(hasArrived || isCountingDown ? 0 : 1)
-        .disabled(hasArrived || isCountingDown)
-        .accessibilityHidden(hasArrived || isCountingDown)
+        .opacity(hasAnswers ? 1 : 0)
+        .disabled(!hasAnswers)
+        .accessibilityHidden(!hasAnswers)
     }
 
-    private var isCountingDown: Bool {
-        if case .countdown = ride.phase { true } else { false }
+    /// The test has nothing to answer until "get off now".
+    private var hasAnswers: Bool {
+        if hasArrived { return false }
+        return switch ride.phase {
+        case .countdown: false
+        case .comingUp: !ride.isTest
+        case .urgent, .snoozed: true
+        }
     }
 
     // MARK: The dot
@@ -241,7 +265,8 @@ struct RideScreen: View {
                 RideScene(
                     ride: shown, hasArrived: hasArrived,
                     closeTitle: "Show my stops", closeSymbol: "chevron.down",
-                    onGotIt: gotIt, onSnooze: rides.snooze, onClose: { dismiss() })
+                    onGotIt: gotIt, onSnooze: rides.snooze, onClose: { dismiss() },
+                    onEnd: rides.acknowledge)
             } else {
                 SceneBackground(mood: .calm)
             }
@@ -265,7 +290,7 @@ struct RideScreen: View {
     }
 
     private func gotIt() {
-        // Before "get off now" the button only ends the ride; nobody has arrived.
+        // While snoozed the button only ends the ride: there is nothing left to land.
         hasArrived = shown?.phase == .urgent
         rides.acknowledge()
     }

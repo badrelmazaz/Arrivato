@@ -12,6 +12,7 @@ import UserNotifications
 /// iOS suspends the app in the meantime.
 struct Notifier {
     static let rideCategory = "ride"
+    static let headsUpCategory = "ride.headsUp"
     static let gotItAction = "ride.gotIt"
     static let snoozeAction = "ride.snooze"
     static let stopIDKey = "stopID"
@@ -37,11 +38,14 @@ struct Notifier {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined
     }
 
-    /// Adds the "Got it" and "Snooze" buttons. Both work without opening the app.
+    /// Adds the buttons. They work without opening the app. The heads-up says
+    /// what its button does: "Got it" there would quietly call off the alert.
     static func registerCategory() {
         let gotIt = UNNotificationAction(identifier: gotItAction, title: "Got it")
         let snooze = UNNotificationAction(identifier: snoozeAction, title: "Snooze 1 min")
+        let end = UNNotificationAction(identifier: gotItAction, title: "End this ride", options: .destructive)
         UNUserNotificationCenter.current().setNotificationCategories([
+            UNNotificationCategory(identifier: headsUpCategory, actions: [end], intentIdentifiers: []),
             UNNotificationCategory(identifier: rideCategory, actions: [gotIt, snooze], intentIdentifiers: [])
         ])
     }
@@ -55,6 +59,7 @@ struct Notifier {
         let content = Self.rideContent(stopID: stopID, name: name, isTest: isTest)
         // The stop's name goes in the body, which wraps. A title is one line,
         // and a long name would push the message itself out of view.
+        content.categoryIdentifier = Self.headsUpCategory
         content.title = "Your stop is coming up"
         content.body = distance.map { "\(name): about \($0) to go. Get ready." } ?? "\(name). Get ready to get off."
         content.sound = .default
@@ -130,7 +135,7 @@ struct Notifier {
         var keep = await center.pendingThreads()
         if let stopID { keep.insert(Self.thread(stopID)) }
         let stale = await center.delivered()
-            .filter { $0.category == Self.rideCategory && !keep.contains($0.thread) }
+            .filter { [Self.rideCategory, Self.headsUpCategory].contains($0.category) && !keep.contains($0.thread) }
             .map(\.identifier)
         if !stale.isEmpty { center.removeDelivered(stale) }
     }

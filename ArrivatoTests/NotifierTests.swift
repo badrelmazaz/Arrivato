@@ -45,6 +45,8 @@ struct NotifierTests {
         #expect(!content.title.isEmpty)
         #expect(!content.body.isEmpty)
         #expect((content.title + " " + content.body).contains("Krucza"))
+        // Its button ends the ride and must not be called "Got it".
+        #expect(content.categoryIdentifier == Notifier.headsUpCategory)
     }
 
     @Test("A heads-up for later waits with the system until its time")
