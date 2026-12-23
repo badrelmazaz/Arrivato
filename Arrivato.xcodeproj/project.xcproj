@@ -1,8 +1,8 @@
 {
   "default-configuration": "Release",
   "configurations": [
-    "Debug",
-    "Release",
+    { "name": "Debug", "file": "Config/Signing.xcconfig" },
+    { "name": "Release", "file": "Config/Signing.xcconfig" },
   ],
   "localizations": {
     "development": "en",
@@ -36,6 +36,13 @@
     },
     { "kind": "folder", "path": "ArrivatoTests", "target-membership": [ "ArrivatoTests" ] },
     { "kind": "folder", "path": "ArrivatoUITests", "target-membership": [ "ArrivatoUITests" ] },
+    {
+      "kind": "group",
+      "path": "Config",
+      "children": [
+        { "path": "Signing.xcconfig" },
+      ],
+    },
   ],
   "targets": [
     {
@@ -58,6 +65,7 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Arrivato/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "Arrivato",
+        "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption": "NO",
         "INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription": "Arrivato needs your location in the background so it can warn you when you are getting close to one of your saved stops, even when the app is closed. Your location never leaves your phone.",
         "INFOPLIST_KEY_NSLocationWhenInUseUsageDescription": "Arrivato uses your location to show nearby stops while you set them up.",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
@@ -68,7 +76,7 @@
           "@executable_path/Frameworks",
         ],
         "MARKETING_VERSION": "0.1.0",
-        "PRODUCT_BUNDLE_IDENTIFIER": "org.arrivato.Arrivato",
+        "PRODUCT_BUNDLE_IDENTIFIER": "io.github.badrelmazaz.arrivato",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "TARGETED_DEVICE_FAMILY": "1",
       },
@@ -89,7 +97,7 @@
         "CURRENT_PROJECT_VERSION": "1",
         "GENERATE_INFOPLIST_FILE": "YES",
         "MARKETING_VERSION": "0.1.0",
-        "PRODUCT_BUNDLE_IDENTIFIER": "org.arrivato.ArrivatoTests",
+        "PRODUCT_BUNDLE_IDENTIFIER": "io.github.badrelmazaz.arrivato.tests",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "TARGETED_DEVICE_FAMILY": "1",
         "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/Arrivato.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Arrivato",
@@ -110,7 +118,7 @@
         "CURRENT_PROJECT_VERSION": "1",
         "GENERATE_INFOPLIST_FILE": "YES",
         "MARKETING_VERSION": "0.1.0",
-        "PRODUCT_BUNDLE_IDENTIFIER": "org.arrivato.ArrivatoUITests",
+        "PRODUCT_BUNDLE_IDENTIFIER": "io.github.badrelmazaz.arrivato.uitests",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "TARGETED_DEVICE_FAMILY": "1",
         "TEST_TARGET_NAME": "Arrivato",

@@ -69,6 +69,13 @@ Why each tool is here, and what was considered instead. Checked on 7 December 20
 - **The changelog** uses the headings "Breaking", "New", "Fixed", "Faster" and "Reverted" rather than Keep a Changelog's "Added", "Changed", "Fixed": close to it, but not the same list.
 - Not tested yet, because no release has been made: the "Release" workflow on GitHub. Its script was run end to end against a throwaway repository.
 
+## Signing and the bundle identifier
+
+- **Bundle identifier:** `io.github.badrelmazaz.arrivato` (tests: `.tests` and `.uitests`). It replaces the placeholder `org.arrivato.Arrivato`, which named a domain the project does not own. `io.github.<account>` is a namespace the owner controls without buying a domain. It cannot be changed once a build has been uploaded to App Store Connect.
+- **Signing:** automatic, so Xcode creates and renews certificates and profiles. The only capability is Time Sensitive Notifications (`Arrivato/Arrivato.entitlements`); background location is an Info.plist background mode, not a capability.
+- **The team ID is not in the repository.** The project's configurations are based on `Config/Signing.xcconfig`, which includes `Config/Local.xcconfig` if it exists. That file is ignored by git and holds `DEVELOPMENT_TEAM`. A contributor fills in their own; simulator builds and CI sign nothing and need no file. **Considered:** the team in the project file, which is what Xcode writes when a team is picked under Signing & Capabilities. Rejected: every contributor would have to change it and keep the change out of their commits. If Xcode has written `DEVELOPMENT_TEAM` into `project.xcproj`, remove it before committing.
+- **Export compliance:** `ITSAppUsesNonExemptEncryption` is `NO` in the Info.plist, so App Store Connect does not ask about encryption for each build. It is true while the app uses no encryption of its own; the only network traffic is MapKit's, which the system encrypts. Adding any cryptography means revisiting this.
+
 ## Workflow checks: actionlint and zizmor
 
 - actionlint 1.7.12 catches mistakes in workflow syntax and expressions. zizmor 1.33.1 audits workflows for unsafe patterns (unpinned actions, excessive permissions, script injection).

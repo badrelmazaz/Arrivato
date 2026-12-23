@@ -3,6 +3,10 @@ xcuserdata/
 DerivedData/
 build/
 .swiftpm/
+
+# Each developer's own signing settings (see Config/Local.xcconfig.example)
+Config/Local.xcconfig
+
 # The website, built by `mise run site:build`.
 site/public/
 site/resources/
