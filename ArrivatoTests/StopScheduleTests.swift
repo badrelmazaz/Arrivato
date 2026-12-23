@@ -79,6 +79,31 @@ final class StopScheduleTests: XCTestCase {
         XCTAssertFalse(stop.isActive(at: date(day: 13, 23, 30), calendar: calendar))
     }
 
+    func testComingNearShortlyBeforeTheWindowAlerts() {
+        let stop = stop(weekdays: [2, 3, 4, 5, 6], from: 7 * 60, to: 9 * 60)
+        XCTAssertFalse(stop.alertsOnEntry(at: date(day: 7, 6, 49), calendar: calendar))
+        XCTAssertTrue(stop.alertsOnEntry(at: date(day: 7, 6, 50), calendar: calendar))
+        XCTAssertTrue(stop.alertsOnEntry(at: date(day: 7, 6, 59), calendar: calendar))
+        XCTAssertTrue(stop.alertsOnEntry(at: date(day: 7, 9, 0), calendar: calendar))
+        // The end is not stretched, and neither is a day that is not chosen.
+        XCTAssertFalse(stop.alertsOnEntry(at: date(day: 7, 9, 1), calendar: calendar))
+        XCTAssertFalse(stop.alertsOnEntry(at: date(day: 6, 6, 55), calendar: calendar))
+
+        stop.isEnabled = false
+        XCTAssertFalse(stop.alertsOnEntry(at: date(day: 7, 6, 55), calendar: calendar))
+    }
+
+    func testComingNearShortlyBeforeUnusualWindowsAlerts() {
+        // Mondays from midnight: the lead falls on Sunday.
+        let midnight = stop(weekdays: [2], from: 0, to: 60)
+        XCTAssertTrue(midnight.alertsOnEntry(at: date(day: 6, 23, 55), calendar: calendar))
+        XCTAssertFalse(midnight.alertsOnEntry(at: date(day: 7, 23, 55), calendar: calendar))
+
+        // Shorter than the lead itself: over again ten minutes from 6:58.
+        let short = stop(weekdays: [2], from: 7 * 60, to: 7 * 60 + 5)
+        XCTAssertTrue(short.alertsOnEntry(at: date(day: 7, 6, 58), calendar: calendar))
+    }
+
     func testActiveUntilTheLastMinuteOfTheWindow() {
         let day = stop(weekdays: [2], from: 7 * 60, to: 9 * 60)
         XCTAssertEqual(day.activeUntil(from: date(day: 7, 8, 55), calendar: calendar), date(day: 7, 9, 0))

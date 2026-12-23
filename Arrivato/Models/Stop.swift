@@ -71,6 +71,20 @@ final class Stop {
         return false
     }
 
+    /// Minutes before its usual times in which coming near a stop already
+    /// counts: about what a tram needs from the edge of the widest circle.
+    static let earlyEntryMinutes = 10
+
+    /// True if coming near the stop at `date` should alert: inside its usual
+    /// times, or so shortly before that they may have begun on arrival. iOS
+    /// reports the entry only once, so there is no second chance at that time.
+    func alertsOnEntry(at date: Date, calendar: Calendar = .current) -> Bool {
+        // Every minute is checked: the usual times may be shorter than the lead.
+        (0...Self.earlyEntryMinutes).contains {
+            isActive(at: date.addingTimeInterval(Double($0) * 60), calendar: calendar)
+        }
+    }
+
     /// The last minute an alert is allowed, counted from `date`. Nil if there
     /// is no end within a day, or if no alert is allowed at `date`.
     func activeUntil(from date: Date, calendar: Calendar = .current) -> Date? {

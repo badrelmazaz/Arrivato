@@ -235,7 +235,7 @@ final class StopMonitor: NSObject, CLLocationManagerDelegate {
         let context = container.mainContext
         let descriptor = FetchDescriptor<Stop>(predicate: #Predicate { $0.id == uuid })
         guard let stop = try? context.fetch(descriptor).first else { return }
-        guard stop.isActive(at: date) else { return }
+        guard stop.alertsOnEntry(at: date) else { return }
         // Avoid repeat alerts when GPS jitters around the edge of the circle.
         if let last = stop.lastNotifiedAt, date.timeIntervalSince(last) < 10 * 60 { return }
 
