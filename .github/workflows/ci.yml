@@ -132,7 +132,7 @@ jobs:
       # The one tool this job takes from mise.toml: uv runs the Python
       # scripts below, with the Python version they ask for.
       - name: Install uv
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           version: 2026.12.4
           install_args: uv
@@ -204,7 +204,7 @@ jobs:
 
       # uv runs the Python script below, with the Python version it asks for.
       - name: Install uv
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           version: 2026.12.4
           install_args: uv
@@ -272,7 +272,7 @@ jobs:
       # checksums in mise.lock. The steps below run the same mise tasks a
       # developer runs.
       - name: Install the pinned tools
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
           version: 2026.12.4
           cache: true
